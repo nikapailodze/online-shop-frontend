@@ -22,6 +22,15 @@ export default function ProductListCard({
           <div key={product.id} className={styles.listItem}>
             <strong>{product.name}</strong>
             <span>{product.price.toFixed(2)} GEL</span>
+            {product.stock !== undefined ? (
+              <span>
+                In stock: {product.stock}
+                {product.reorderLevel !== undefined &&
+                product.stock <= product.reorderLevel
+                  ? " (low)"
+                  : ""}
+              </span>
+            ) : null}
             <span>{product.description}</span>
             <div className={styles.actions}>
               <button

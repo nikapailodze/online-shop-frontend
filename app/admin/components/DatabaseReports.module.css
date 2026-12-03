@@ -1,0 +1,283 @@
+/* Styles for the Database Reports admin card (matches the dashboard look) */
+.card {
+  background: #fff;
+  border: 1px solid #e8edf4;
+  border-radius: 24px;
+  padding: 24px;
+  box-shadow: 0 20px 40px rgba(16, 35, 63, 0.06);
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+
+.title {
+  color: #10233f;
+}
+
+.subtitle {
+  color: #7f8ea3;
+  font-size: 14px;
+  margin-top: 4px;
+}
+
+.badgeOracle,
+.badgeSqlite {
+  font-size: 12px;
+  font-weight: 600;
+  padding: 6px 12px;
+  border-radius: 999px;
+}
+
+.badgeOracle {
+  background: #fdecea;
+  color: #c0392b;
+}
+
+.badgeSqlite {
+  background: #eef3fb;
+  color: #23426f;
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+}
+
+.primary,
+.secondary,
+.ghost {
+  border: none;
+  border-radius: 999px;
+  padding: 10px 16px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.primary {
+  background: #2f67c8;
+  color: #fff;
+}
+
+.secondary {
+  background: #eef3fb;
+  color: #23426f;
+}
+
+.ghost {
+  background: transparent;
+  color: #2f67c8;
+}
+
+.primary:disabled,
+.secondary:disabled,
+.ghost:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.restock {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 14px;
+  color: #42526b;
+}
+
+.qty {
+  width: 72px;
+  border: 1px solid #d8e0ec;
+  border-radius: 10px;
+  padding: 8px 10px;
+  font: inherit;
+}
+
+.error {
+  color: #b42318;
+}
+
+.stats {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.stat,
+.statWarn {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 14px 16px;
+  border-radius: 16px;
+  background: #f8fbff;
+}
+
+.statWarn {
+  background: #fff4e5;
+}
+
+.stat span,
+.statWarn span {
+  font-size: 12px;
+  color: #7f8ea3;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+}
+
+.stat strong,
+.statWarn strong {
+  font-size: 22px;
+  color: #10233f;
+}
+
+.console {
+  background: #0f1b2d;
+  color: #d7e3f4;
+  font-family: ui-monospace, "SF Mono", Menlo, monospace;
+  font-size: 12.5px;
+  line-height: 1.5;
+  padding: 14px 16px;
+  border-radius: 14px;
+  overflow-x: auto;
+  white-space: pre;
+}
+
+.tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  border-bottom: 1px solid #e8edf4;
+  padding-bottom: 8px;
+}
+
+.tab,
+.tabActive {
+  border: none;
+  background: transparent;
+  padding: 8px 12px;
+  border-radius: 10px;
+  font-weight: 600;
+  color: #7f8ea3;
+  cursor: pointer;
+}
+
+.tabActive {
+  background: #eef3fb;
+  color: #10233f;
+}
+
+.tableWrap {
+  overflow-x: auto;
+}
+
+.source {
+  font-size: 13px;
+  color: #7f8ea3;
+  margin-bottom: 10px;
+}
+
+.subheading {
+  margin: 20px 0 10px;
+  color: #10233f;
+  font-size: 16px;
+}
+
+.table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 14px;
+}
+
+.table th {
+  text-align: left;
+  font-size: 12px;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: #7f8ea3;
+  padding: 8px 10px;
+  border-bottom: 1px solid #e8edf4;
+}
+
+.table td {
+  padding: 10px;
+  border-bottom: 1px solid #f1f4f9;
+  color: #23324a;
+}
+
+.pillOk,
+.pillWarn,
+.tierGold,
+.tierSilver,
+.tierBronze,
+.tierNew {
+  display: inline-block;
+  padding: 3px 10px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.pillOk {
+  background: #e7f6ec;
+  color: #1e7b3c;
+}
+
+.pillWarn {
+  background: #fff1e6;
+  color: #b54708;
+}
+
+.tierGold {
+  background: #fff6d6;
+  color: #8a6100;
+}
+
+.tierSilver {
+  background: #eef1f5;
+  color: #4a5568;
+}
+
+.tierBronze {
+  background: #f8ebe0;
+  color: #8a4b1f;
+}
+
+.tierNew {
+  background: #eef3fb;
+  color: #23426f;
+}
+
+.up {
+  color: #b42318;
+}
+
+.down {
+  color: #1e7b3c;
+}
+
+.empty,
+.note {
+  color: #7f8ea3;
+  font-size: 14px;
+}
+
+.note code {
+  background: #f1f4f9;
+  padding: 2px 6px;
+  border-radius: 6px;
+}
+
+@media (max-width: 900px) {
+  .stats {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
