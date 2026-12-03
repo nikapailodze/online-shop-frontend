@@ -53,6 +53,80 @@ export type Product = {
   imageUrl: string;
   sizes: string[];
   colors: string[];
+  // Present only when the backend runs on Oracle
+  stock?: number;
+  reorderLevel?: number;
+};
+
+// Data returned by GET /api/Reports/admin/summary
+export type ReportsSummary = {
+  engine: { name: "Oracle" | "SQLite"; version: string };
+  salesReport: Array<{
+    salesRank: number;
+    productId: number | null;
+    productName: string;
+    unitsSold: number;
+    orderCount: number;
+    revenue: number;
+  }>;
+  salesGeneratedAt: string | null;
+  loyalty: Array<{
+    userId: number;
+    customerName: string;
+    email: string;
+    totalSpent: number;
+    loyaltyTier: "New" | "Bronze" | "Silver" | "Gold";
+  }>;
+  inventory: Array<{
+    productId: number;
+    productName: string;
+    price: number;
+    stock: number | null;
+    reorderLevel: number | null;
+  }>;
+  stockAlerts: Array<{
+    alertId: number;
+    productName: string;
+    stockLevel: number;
+    reorderLevel: number;
+    alertStatus: "Open" | "Resolved";
+    createdAt: string | null;
+    resolvedAt: string | null;
+  }>;
+  priceHistory: Array<{
+    historyId: number;
+    productName: string;
+    oldPrice: number;
+    newPrice: number;
+    changedAt: string | null;
+    changedBy: string;
+  }>;
+  auditLog: Array<{
+    auditId: number;
+    tableName: string;
+    action: string;
+    recordId: number | null;
+    details: string;
+    loggedAt: string | null;
+  }>;
+};
+
+// Row of GET /api/Nutrition/admin/weekly (SP_WEEKLY_NUTRITION_REPORT)
+export type WeeklyNutritionRow = {
+  userId: number;
+  customerName: string;
+  goal: string;
+  weekStart: string;
+  weekEnd: string;
+  daysLogged: number;
+  daysOnTarget: number;
+  adherencePct: number;
+  avgCalories: number;
+  avgCarbs: number;
+  avgSugar: number;
+  alertCount: number;
+  recommendation: string;
+  generatedAt: string | null;
 };
 
 export type CalculatorField = {
