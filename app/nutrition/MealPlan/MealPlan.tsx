@@ -191,6 +191,15 @@ export default function MealPlan({ onUseTargets }: { onUseTargets?: (targets: Di
   };
 
   const dayEntries = week[day] ?? [];
+
+  const weekStripRef = useRef<HTMLDivElement>(null);
+  const dayPlanRef = useRef<HTMLElement>(null);
+  useEffect(() => {
+    const strip = weekStripRef.current;
+    const active = strip?.children[day] as HTMLElement | undefined;
+    if (!strip || !active || strip.scrollWidth <= strip.clientWidth) return;
+    strip.scrollTo({ left: active.offsetLeft - strip.offsetLeft - (strip.clientWidth - active.clientWidth) / 2, behavior: "smooth" });
+  }, [day, step]);
   const dayCounts = countsFor(dayEntries);
   const dayBalanced = plan ? GROUP_ORDER.every((id) => dayCounts[id] >= plan.portions[id]) : false;
   const groupEntries = (entries: Entry[]) => {
@@ -565,7 +574,7 @@ export default function MealPlan({ onUseTargets }: { onUseTargets?: (targets: Di
               )}
             </p>
 
-            <div className={styles.weekStrip}>
+            <div className={styles.weekStrip} ref={weekStripRef}>
               {catalog.days.map((dayText, index) => {
                 const balance = balanceOf(week[index] ?? []);
                 return (
@@ -691,7 +700,16 @@ export default function MealPlan({ onUseTargets }: { onUseTargets?: (targets: Di
                 </div>
               </div>
 
-              <aside className={styles.dayPlan}>
+              <button
+                type="button"
+                className={styles.menuJump}
+                onClick={() => dayPlanRef.current?.scrollIntoView({ behavior: "smooth", block: "start" })}
+              >
+                🍽️ {L("Your menu", "შენი მენიუ")} · {dayName(day)}
+                <span>{dayEntries.length}</span>
+              </button>
+
+              <aside className={styles.dayPlan} ref={dayPlanRef}>
                 <h3 className={styles.subTitle}>
                   {L("Your menu —", "შენი მენიუ —")} {dayName(day)}
                 </h3>

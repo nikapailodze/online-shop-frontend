@@ -41,6 +41,7 @@
 
 .dateLabel,
 .field {
+  min-width: 0;
   display: flex;
   flex-direction: column;
   gap: 6px;
@@ -56,6 +57,12 @@
   font-weight: 400;
   background: #fff;
   color: var(--color-text, #070707);
+  width: 100%;
+  min-width: 0;
+}
+
+.dateLabel .input {
+  width: auto;
 }
 
 .error {
@@ -137,7 +144,7 @@
 
 .mealGrid {
   display: grid;
-  grid-template-columns: 1fr 2fr 1fr;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 2fr) minmax(0, 1fr);
   gap: 12px;
 }
 
@@ -261,6 +268,11 @@
   border-radius: 14px;
 }
 
+.mealInfo {
+  min-width: 0;
+  line-height: 1.45;
+}
+
 .suggestions {
   display: flex;
   flex-direction: column;
@@ -294,11 +306,80 @@
 
 @media (max-width: 900px) {
   .layout {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
   }
 
   .targetGrid,
   .mealGrid {
-    grid-template-columns: 1fr 1fr;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 640px) {
+  .page {
+    width: calc(100% + 48px);
+    margin-inline: -24px;
+    padding: 24px 0 56px;
+    gap: 16px;
+  }
+
+  .title {
+    font-size: 28px;
+  }
+
+  .header {
+    align-items: stretch;
+  }
+
+  .dateLabel {
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+    width: 100%;
+  }
+
+  .card,
+  .alertCard {
+    padding: 16px;
+    border-radius: 18px;
+    gap: 12px;
+  }
+
+  .chip,
+  .chipActive {
+    padding: 7px 12px;
+    font-size: 13px;
+  }
+
+  .targetGrid {
+    gap: 10px;
+  }
+
+  .mealGrid {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 10px;
+  }
+
+  .mealGrid > .field:last-child {
+    max-width: 50%;
+  }
+
+  .actions > .primary {
+    flex: 1;
+    padding: 12px 16px;
+  }
+
+  .mealRow {
+    align-items: flex-start;
+    padding: 12px;
+  }
+
+  .remove {
+    padding: 4px 0 4px 8px;
+    flex-shrink: 0;
+  }
+
+  .suggestionHead {
+    flex-wrap: wrap;
   }
 }
