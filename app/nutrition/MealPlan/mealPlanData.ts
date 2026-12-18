@@ -19,8 +19,8 @@ export type FoodGroup = {
   id: GroupId;
   name: Text;
   portion: Text; // what one portion means
-  color: string;
-  tint: string;
+  color: string; // site primary colour
+  tint: string; // light tint of the primary colour
 };
 
 export type FoodItem = {
@@ -37,43 +37,43 @@ export const FOOD_GROUPS: FoodGroup[] = [
     id: "veg",
     name: { en: "Vegetables", ka: "ბოსტნეული" },
     portion: { en: "1 portion ≈ 80 g", ka: "1 ულუფა ≈ 80 გ" },
-    color: "#2f9e62",
-    tint: "#e8f6ee",
+    color: "#6ba0ed",
+    tint: "#edf3fc",
   },
   {
     id: "fruit",
     name: { en: "Fruit", ka: "ხილი" },
     portion: { en: "1 portion ≈ 80 g", ka: "1 ულუფა ≈ 80 გ" },
-    color: "#e0605a",
-    tint: "#fdeceb",
+    color: "#6ba0ed",
+    tint: "#edf3fc",
   },
   {
     id: "grains",
     name: { en: "Grains", ka: "მარცვლეული" },
     portion: { en: "1 portion = 1 slice of bread", ka: "1 ულუფა = 1 ნაჭერი პური" },
-    color: "#d39a2c",
-    tint: "#fbf2e0",
+    color: "#6ba0ed",
+    tint: "#edf3fc",
   },
   {
     id: "protein",
     name: { en: "Protein", ka: "ცილა" },
     portion: { en: "1 portion = 30 g meat or 1 egg", ka: "1 ულუფა = 30 გ ხორცი ან 1 კვერცხი" },
-    color: "#2f67c8",
-    tint: "#e3ecfb",
+    color: "#6ba0ed",
+    tint: "#edf3fc",
   },
   {
     id: "dairy",
     name: { en: "Dairy", ka: "რძის პროდუქტები" },
     portion: { en: "1 portion = 1 glass of milk", ka: "1 ულუფა = 1 ჭიქა რძე" },
-    color: "#8a6fd1",
-    tint: "#efeafb",
+    color: "#6ba0ed",
+    tint: "#edf3fc",
   },
   {
     id: "fats",
     name: { en: "Oils & fats", ka: "ზეთი და ცხიმი" },
     portion: { en: "1 portion = 1 teaspoon", ka: "1 ულუფა = 1 ჩაის კოვზი" },
-    color: "#9a9a2e",
-    tint: "#f4f4dc",
+    color: "#6ba0ed",
+    tint: "#edf3fc",
   },
 ];
 

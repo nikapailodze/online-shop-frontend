@@ -14,6 +14,7 @@ import styles from "./page.module.css";
 import { API_BASE_URL } from "../lib/api";
 import { getStoredToken, getStoredUser, getUserFromToken } from "../lib/auth";
 import MealPlan from "./MealPlan/MealPlan";
+import { useLanguage } from "../Context/LanguageContext";
 
 type Goal = "General" | "Weight loss" | "Diabetes" | "PCOS";
 type MealType = "Breakfast" | "Lunch" | "Dinner" | "Snack";
@@ -93,6 +94,7 @@ const today = () => {
 
 export default function NutritionPage() {
   const router = useRouter();
+  const { language } = useLanguage();
   const [tab, setTab] = useState<"diary" | "plan">("diary");
   const [date, setDate] = useState(today);
   const [foods, setFoods] = useState<Food[]>([]);
@@ -112,14 +114,20 @@ export default function NutritionPage() {
   // Small fetch helper that adds the login token and reads API errors
   const api = useCallback(async <T,>(path: string, init: RequestInit = {}): Promise<T> => {
     const token = getStoredToken();
-    const response = await fetch(`${API_BASE_URL}${path}`, {
-      ...init,
-      headers: {
-        "Content-Type": "application/json",
-        ...(token ? { Authorization: `Bearer ${token}` } : {}),
-        ...(init.headers ?? {}),
-      },
-    });
+    let response: Response;
+    try {
+      response = await fetch(`${API_BASE_URL}${path}`, {
+        ...init,
+        headers: {
+          "Content-Type": "application/json",
+          ...(token ? { Authorization: `Bearer ${token}` } : {}),
+          ...(init.headers ?? {}),
+        },
+      });
+    } catch {
+      // Network error: the browser shows only "Failed to fetch"
+      throw new Error("Can't connect to the server right now. Please try again in a moment.");
+    }
     const body = await response.json().catch(() => null);
     if (!response.ok) {
       const message = Array.isArray(body?.message) ? body.message.join(", ") : body?.message;
@@ -270,7 +278,11 @@ export default function NutritionPage() {
       <header className={styles.header}>
         <div>
           <p className={styles.eyebrow}>Endopail · AI-assisted nutrition</p>
-          <h1 className={styles.title}>{tab === "diary" ? "Nutrition Diary" : "My Meal Plan"}</h1>
+          <h1 className={styles.title}>
+            {tab === "diary"
+              ? language === "ka" ? "კვების დღიური" : "Nutrition Diary"
+              : language === "ka" ? "ჩემი კვების გეგმა" : "My Meal Plan"}
+          </h1>
           {tab === "diary" && target ? (
             <p className={styles.goal}>
               Goal: <strong>{target.goal}</strong> ·{" "}
@@ -302,7 +314,7 @@ export default function NutritionPage() {
           className={tab === "diary" ? styles.chipActive : styles.chip}
           onClick={() => setTab("diary")}
         >
-          Diary
+          {language === "ka" ? "დღიური" : "Diary"}
         </button>
         <button
           type="button"
@@ -311,7 +323,7 @@ export default function NutritionPage() {
           className={tab === "plan" ? styles.chipActive : styles.chip}
           onClick={() => setTab("plan")}
         >
-          My plan
+          {language === "ka" ? "ჩემი გეგმა" : "My plan"}
         </button>
       </div>
 

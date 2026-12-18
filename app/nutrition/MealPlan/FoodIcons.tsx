@@ -3,7 +3,7 @@ import type { GroupId } from "./mealPlanData";
 import { GROUP_BY_ID } from "./mealPlanData";
 
 export function GroupIcon({ group, size = 44 }: { group: GroupId | "water"; size?: number }) {
-  const tint = group === "water" ? "#e4f3fa" : GROUP_BY_ID[group].tint;
+  const tint = group === "water" ? "#edf3fc" : GROUP_BY_ID[group].tint;
   return (
     <svg width={size} height={size} viewBox="0 0 48 48" aria-hidden="true">
       <circle cx="24" cy="24" r="24" fill={tint} />
@@ -81,45 +81,44 @@ export function GroupIcon({ group, size = 44 }: { group: GroupId | "water"; size
 
 /* Plate split by food group: ½ vegetables & fruit, ¼ grains, ¼ protein,
  * with dairy, water and a little oil on the side. */
+export const PLATE_COLORS = {
+  veg: "#6ba0ed", // site primary
+  fruit: "#a9c8f5",
+  grains: "#3f74c4",
+  protein: "#070707", // site text colour
+  side: "#6ba0ed",
+};
+
 export function PlateIllustration() {
-  const veg = GROUP_BY_ID.veg.color;
-  const fruit = GROUP_BY_ID.fruit.color;
-  const grains = GROUP_BY_ID.grains.color;
-  const protein = GROUP_BY_ID.protein.color;
-  const dairy = GROUP_BY_ID.dairy.color;
-  // Wedges on a circle centred at (110, 110), r = 78
-  const wedge = (from: number, to: number) => {
-    const r = 78;
-    const rad = (deg: number) => ((deg - 90) * Math.PI) / 180;
-    const x1 = 110 + r * Math.cos(rad(from));
-    const y1 = 110 + r * Math.sin(rad(from));
-    const x2 = 110 + r * Math.cos(rad(to));
-    const y2 = 110 + r * Math.sin(rad(to));
-    const large = to - from > 180 ? 1 : 0;
-    return `M110 110L${x1.toFixed(1)} ${y1.toFixed(1)}A${r} ${r} 0 ${large} 1 ${x2.toFixed(1)} ${y2.toFixed(1)}Z`;
+  const c = PLATE_COLORS;
+  // Wedges on a circle centred at (110, 110), r = 78; angles clockwise from 12 o'clock
+  const point = (deg: number, r = 78) => {
+    const rad = ((deg - 90) * Math.PI) / 180;
+    return `${(110 + r * Math.cos(rad)).toFixed(1)} ${(110 + r * Math.sin(rad)).toFixed(1)}`;
   };
+  const wedge = (from: number, to: number) =>
+    `M110 110L${point(from)}A78 78 0 ${to - from > 180 ? 1 : 0} 1 ${point(to)}Z`;
 
   return (
     <svg viewBox="0 0 300 220" width="100%" role="img" aria-label="Healthy plate">
-      <ellipse cx="110" cy="200" rx="88" ry="8" fill="#10233f" opacity=".06" />
-      <circle cx="110" cy="110" r="96" fill="#fff" stroke="#e8edf4" strokeWidth="2" />
-      <circle cx="110" cy="110" r="84" fill="#f8fbff" />
-      <path d={wedge(180, 315)} fill={veg} />
-      <path d={wedge(315, 360)} fill={fruit} />
-      <path d={wedge(0, 90)} fill={grains} />
-      <path d={wedge(90, 180)} fill={protein} />
+      <ellipse cx="110" cy="204" rx="88" ry="8" fill="#070707" opacity=".06" />
+      <circle cx="110" cy="110" r="96" fill="#fff" stroke="rgba(7,7,7,.08)" strokeWidth="2" />
+      <circle cx="110" cy="110" r="84" fill="#f3f3f3" />
+      <path d={wedge(180, 315)} fill={c.veg} />
+      <path d={wedge(315, 360)} fill={c.fruit} />
+      <path d={wedge(0, 90)} fill={c.grains} />
+      <path d={wedge(90, 180)} fill={c.protein} />
       <g stroke="#fff" strokeWidth="3">
-        <path d="M110 110V32M110 110V188M110 110H188" />
-        <path d={`M110 110L${(110 + 78 * Math.cos((225 * Math.PI) / 180)).toFixed(1)} ${(110 + 78 * Math.sin((225 * Math.PI) / 180)).toFixed(1)}`} />
+        <path d={`M110 110L${point(0)}M110 110L${point(180)}M110 110L${point(90)}M110 110L${point(315)}`} />
       </g>
       {/* dairy glass */}
-      <path d="M226 52h30l-4 52a3 3 0 01-3 2.8h-16a3 3 0 01-3-2.8z" fill="#fff" stroke={dairy} strokeWidth="2.4" strokeLinejoin="round" />
-      <path d="M228 66h26l-2.9 37.5h-20.2z" fill="#efeafb" />
+      <path d="M226 52h30l-4 52a3 3 0 01-3 2.8h-16a3 3 0 01-3-2.8z" fill="#fff" stroke={c.side} strokeWidth="2.4" strokeLinejoin="round" />
+      <path d="M228 66h26l-2.9 37.5h-20.2z" fill="#f3f3f3" />
       {/* water glass */}
-      <path d="M232 128h22l-3 52a3 3 0 01-3 2.8h-10a3 3 0 01-3-2.8z" fill="#fff" stroke="#3a9cc4" strokeWidth="2.4" strokeLinejoin="round" />
-      <path d="M233.6 144h18.8l-2.2 36h-14.4z" fill="#9fd6ec" />
+      <path d="M232 128h22l-3 52a3 3 0 01-3 2.8h-10a3 3 0 01-3-2.8z" fill="#fff" stroke={c.side} strokeWidth="2.4" strokeLinejoin="round" />
+      <path d="M233.6 144h18.8l-2.2 36h-14.4z" fill="#a9c8f5" />
       {/* oil drop */}
-      <path d="M204 150c4 5.6 7 9.6 7 13.6a7 7 0 01-14 0c0-4 3-8 7-13.6z" fill="#c9c24a" />
+      <path d="M204 150c4 5.6 7 9.6 7 13.6a7 7 0 01-14 0c0-4 3-8 7-13.6z" fill={c.grains} />
     </svg>
   );
 }
