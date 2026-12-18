@@ -1,5 +1,5 @@
 import { API_BASE_URL } from "../../lib/api";
-import { getStoredToken } from "../../lib/auth";
+import { getStoredToken, handleExpiredLogin } from "../../lib/auth";
 import type { Catalog, PlanInput, PlanResult, SavedPlan } from "./mealPlanTypes";
 
 async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
@@ -17,6 +17,10 @@ async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
     throw new Error("Can't connect to the server right now. Please try again in a moment.");
   }
 
+  if (response.status === 401) {
+    handleExpiredLogin();
+    throw new Error("Your login has expired. Please sign in again.");
+  }
   const body = await response.json().catch(() => null);
   if (!response.ok) {
     throw new Error(body?.message ?? "Something went wrong.");
