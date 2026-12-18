@@ -4,7 +4,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import styles from "./page.module.css";
 import { API_BASE_URL } from "../lib/api";
-import { getStoredToken, getStoredUser, getUserFromToken } from "../lib/auth";
+import { getStoredToken, getStoredUser, getUserFromToken, handleExpiredLogin } from "../lib/auth";
 import MealPlan from "./MealPlan/MealPlan";
 import { useLanguage } from "../Context/LanguageContext";
 
@@ -116,6 +116,10 @@ export default function NutritionPage() {
       });
     } catch {
       throw new Error("Can't connect to the server right now. Please try again in a moment.");
+    }
+    if (response.status === 401) {
+      handleExpiredLogin();
+      throw new Error("Your login has expired. Please sign in again.");
     }
     const body = await response.json().catch(() => null);
     if (!response.ok) {

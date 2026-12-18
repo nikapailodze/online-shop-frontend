@@ -92,3 +92,9 @@ export const clearAuth = () => {
 };
 
 export const authEventName = AUTH_EVENT;
+
+export const handleExpiredLogin = () => {
+  if (typeof window === "undefined") return;
+  clearAuth();
+  window.location.href = "/login";
+};
