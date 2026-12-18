@@ -1,13 +1,5 @@
 "use client";
 
-/*
- * Nutrition Diary - AI-assisted nutrition tracking for Endopail patients.
- * The user sets a goal (General, Weight loss, Diabetes, PCOS) with daily
- * targets, logs meals, and gets:
- *   - live daily totals          (Oracle trigger TRG_MEALLOGS_DAILY)
- *   - over-target alerts         (Oracle trigger TRG_MEALLOGS_DAILY)
- *   - smart food suggestions     (Oracle function FN_FOOD_SCORE + rules)
- */
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import styles from "./page.module.css";
@@ -85,7 +77,6 @@ const TARGET_FIELDS: Array<{ key: keyof Omit<Target, "goal">; label: string; uni
   { key: "sodium", label: "Sodium", unit: "mg" },
 ];
 
-// Today's date in the user's local time zone (YYYY-MM-DD)
 const today = () => {
   const now = new Date();
   const offset = now.getTimezoneOffset() * 60000;
@@ -111,7 +102,6 @@ export default function NutritionPage() {
     mealType: "Breakfast" as MealType,
   });
 
-  // Small fetch helper that adds the login token and reads API errors
   const api = useCallback(async <T,>(path: string, init: RequestInit = {}): Promise<T> => {
     const token = getStoredToken();
     let response: Response;
@@ -125,7 +115,6 @@ export default function NutritionPage() {
         },
       });
     } catch {
-      // Network error: the browser shows only "Failed to fetch"
       throw new Error("Can't connect to the server right now. Please try again in a moment.");
     }
     const body = await response.json().catch(() => null);
@@ -136,14 +125,12 @@ export default function NutritionPage() {
     return body as T;
   }, []);
 
-  // Redirect to login when there is no signed-in user
   useEffect(() => {
     if (!(getStoredUser() ?? getUserFromToken()) || !getStoredToken()) {
       router.push("/login");
     }
   }, [router]);
 
-  // Load the food list and goal presets once
   useEffect(() => {
     Promise.all([
       api<Food[]>("/api/Nutrition/foods"),
@@ -160,7 +147,6 @@ export default function NutritionPage() {
       .catch((loadError) => setError(loadError.message));
   }, [api]);
 
-  // Load the diary whenever the date changes
   const loadDay = useCallback(async () => {
     setLoading(true);
     setError(null);
@@ -179,7 +165,6 @@ export default function NutritionPage() {
     loadDay();
   }, [loadDay]);
 
-  // Pre-fill the targets form from saved targets or the goal presets
   useEffect(() => {
     if (day?.target) {
       setTargetForm(day.target);
@@ -262,7 +247,6 @@ export default function NutritionPage() {
     setTargetForm({ goal, ...goalDefaults[goal] });
   };
 
-  // "Use as my diary targets" from the meal plan: pre-fill the targets form
   const applyPlanTargets = (targets: Omit<Target, "goal">) => {
     setTargetForm((current) => ({ goal: current?.goal ?? "General", ...targets }));
     setShowTargets(true);
@@ -333,7 +317,6 @@ export default function NutritionPage() {
       <>
       {error ? <p className={styles.error}>{error}</p> : null}
 
-      {/* Goal and daily targets */}
       {showTargets && targetForm ? (
         <form className={styles.card} onSubmit={saveTargets}>
           <h2 className={styles.cardTitle}>Your goal and daily targets</h2>
@@ -378,7 +361,6 @@ export default function NutritionPage() {
       {day && totals ? (
         <div className={styles.layout}>
           <div className={styles.column}>
-            {/* Progress against targets */}
             <section className={styles.card}>
               <h2 className={styles.cardTitle}>Today&apos;s totals</h2>
               <div className={styles.bars}>
@@ -408,7 +390,6 @@ export default function NutritionPage() {
               </div>
             </section>
 
-            {/* Alerts raised by the database trigger */}
             {day.alerts.length > 0 ? (
               <section className={styles.alertCard}>
                 <h2 className={styles.cardTitle}>Alerts</h2>
@@ -420,7 +401,6 @@ export default function NutritionPage() {
               </section>
             ) : null}
 
-            {/* Add a meal */}
             <form id="add-meal" className={styles.card} onSubmit={addMeal}>
               <h2 className={styles.cardTitle}>Log a meal</h2>
               <div className={styles.mealGrid}>
@@ -483,7 +463,6 @@ export default function NutritionPage() {
               </div>
             </form>
 
-            {/* Meals grouped by meal type */}
             <section className={styles.card}>
               <h2 className={styles.cardTitle}>Meals</h2>
               {day.meals.length === 0 ? <p className={styles.muted}>No meals logged for this day.</p> : null}
@@ -518,7 +497,6 @@ export default function NutritionPage() {
           </div>
 
           <aside className={styles.column}>
-            {/* Rule-based insights */}
             <section className={styles.card}>
               <h2 className={styles.cardTitle}>Insights</h2>
               <ul className={styles.insights}>
@@ -528,7 +506,6 @@ export default function NutritionPage() {
               </ul>
             </section>
 
-            {/* Smart suggestions ranked by FN_FOOD_SCORE */}
             <section className={styles.card}>
               <h2 className={styles.cardTitle}>Smart suggestions</h2>
               <p className={styles.muted}>

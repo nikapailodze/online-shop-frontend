@@ -13,10 +13,8 @@ import {
   metAtpIIIMeta,
 } from "@/app/calculators/meta";
 
-// Featured calculators on the home page — real calculators from /calculators
 const featured = [diabetesRiskMeta, homaIrMeta, a1cAvgGluMeta, metAtpIIIMeta, fractureWithBmdMeta, driUsdaMeta];
 
-// Georgian titles (same wording as the calculators page)
 const kaBySlug: Record<string, { title: string; short: string }> = {
   "diabetes-risk": {
     title: "დიაბეტის რისკის კალკულატორი",
