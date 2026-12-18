@@ -13,6 +13,7 @@ import { useRouter } from "next/navigation";
 import styles from "./page.module.css";
 import { API_BASE_URL } from "../lib/api";
 import { getStoredToken, getStoredUser, getUserFromToken } from "../lib/auth";
+import MealPlan from "./MealPlan/MealPlan";
 
 type Goal = "General" | "Weight loss" | "Diabetes" | "PCOS";
 type MealType = "Breakfast" | "Lunch" | "Dinner" | "Snack";
@@ -92,6 +93,7 @@ const today = () => {
 
 export default function NutritionPage() {
   const router = useRouter();
+  const [tab, setTab] = useState<"diary" | "plan">("diary");
   const [date, setDate] = useState(today);
   const [foods, setFoods] = useState<Food[]>([]);
   const [goalDefaults, setGoalDefaults] = useState<Record<Goal, Omit<Target, "goal">> | null>(null);
@@ -252,6 +254,14 @@ export default function NutritionPage() {
     setTargetForm({ goal, ...goalDefaults[goal] });
   };
 
+  // "Use as my diary targets" from the meal plan: pre-fill the targets form
+  const applyPlanTargets = (targets: Omit<Target, "goal">) => {
+    setTargetForm((current) => ({ goal: current?.goal ?? "General", ...targets }));
+    setShowTargets(true);
+    setTab("diary");
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  };
+
   const target = day?.target;
   const totals = day?.totals;
 
@@ -260,8 +270,8 @@ export default function NutritionPage() {
       <header className={styles.header}>
         <div>
           <p className={styles.eyebrow}>Endopail · AI-assisted nutrition</p>
-          <h1 className={styles.title}>Nutrition Diary</h1>
-          {target ? (
+          <h1 className={styles.title}>{tab === "diary" ? "Nutrition Diary" : "My Meal Plan"}</h1>
+          {tab === "diary" && target ? (
             <p className={styles.goal}>
               Goal: <strong>{target.goal}</strong> ·{" "}
               <button type="button" className={styles.linkButton} onClick={() => setShowTargets((open) => !open)}>
@@ -270,6 +280,7 @@ export default function NutritionPage() {
             </p>
           ) : null}
         </div>
+        {tab === "diary" ? (
         <label className={styles.dateLabel}>
           Day
           <input
@@ -280,8 +291,34 @@ export default function NutritionPage() {
             onChange={(event) => event.target.value && setDate(event.target.value)}
           />
         </label>
+        ) : null}
       </header>
 
+      <div className={styles.goalRow} role="tablist">
+        <button
+          type="button"
+          role="tab"
+          aria-selected={tab === "diary"}
+          className={tab === "diary" ? styles.chipActive : styles.chip}
+          onClick={() => setTab("diary")}
+        >
+          Diary
+        </button>
+        <button
+          type="button"
+          role="tab"
+          aria-selected={tab === "plan"}
+          className={tab === "plan" ? styles.chipActive : styles.chip}
+          onClick={() => setTab("plan")}
+        >
+          My plan
+        </button>
+      </div>
+
+      {tab === "plan" ? <MealPlan onUseTargets={applyPlanTargets} /> : null}
+
+      {tab === "diary" ? (
+      <>
       {error ? <p className={styles.error}>{error}</p> : null}
 
       {/* Goal and daily targets */}
@@ -518,6 +555,8 @@ export default function NutritionPage() {
             </section>
           </aside>
         </div>
+      ) : null}
+      </>
       ) : null}
     </div>
   );

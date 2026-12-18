@@ -1,0 +1,589 @@
+/* My Meal Plan — uses the same look as the Nutrition Diary */
+.wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 20px;
+  align-items: start;
+}
+
+.column {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.card {
+  background: #fff;
+  color: #10233f;
+  border: 1px solid #e8edf4;
+  border-radius: 20px;
+  padding: 22px;
+  box-shadow: 0 16px 32px rgba(16, 35, 63, 0.06);
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  min-width: 0;
+}
+
+.cardTitle {
+  font-size: 18px;
+}
+
+.cardHead {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.muted {
+  color: #6b7a90;
+  font-size: 14px;
+  font-weight: 400;
+}
+
+.small {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  color: #6b7a90;
+  font-size: 14px;
+  line-height: 1.55;
+}
+
+.note {
+  font-size: 14px;
+  background: #f4f8ff;
+  border-radius: 12px;
+  padding: 10px 12px;
+}
+
+/* ---------- form ---------- */
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.input {
+  border: 1px solid #d8e0ec;
+  border-radius: 12px;
+  padding: 10px 12px;
+  font: inherit;
+  font-weight: 400;
+  background: #fff;
+  color: #10233f;
+}
+
+.inputGrid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.unitInput {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  border: 1px solid #d8e0ec;
+  border-radius: 12px;
+  padding: 0 12px;
+  background: #fff;
+}
+
+.unitInput:focus-within,
+.input:focus {
+  border-color: #2f67c8;
+  outline: none;
+  box-shadow: 0 0 0 3px rgba(47, 103, 200, 0.12);
+}
+
+.inputBare {
+  flex: 1;
+  min-width: 0;
+  border: none;
+  outline: none;
+  padding: 10px 0;
+  font: inherit;
+  font-weight: 400;
+  color: #10233f;
+  background: transparent;
+}
+
+.unit {
+  color: #6b7a90;
+  font-weight: 400;
+  font-size: 13px;
+}
+
+.chipRow {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.chip,
+.chipActive {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  border: 1px solid #d8e0ec;
+  background: #fff;
+  border-radius: 999px;
+  padding: 8px 14px;
+  font: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+  color: #23426f;
+}
+
+.chipActive {
+  background: #2f67c8;
+  border-color: #2f67c8;
+  color: #fff;
+}
+
+.dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: #2f9e62;
+}
+
+.chipActive .dot {
+  background: #fff;
+}
+
+/* ---------- buttons ---------- */
+.actions {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.primary,
+.secondary,
+.remove {
+  border: none;
+  border-radius: 999px;
+  padding: 10px 16px;
+  font: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.primary {
+  background: #2f67c8;
+  color: #fff;
+}
+
+.secondary {
+  background: #eef3fb;
+  color: #23426f;
+  align-self: flex-start;
+}
+
+.remove {
+  background: transparent;
+  color: #b42318;
+}
+
+.primary:disabled,
+.secondary:disabled,
+.remove:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+/* ---------- energy ---------- */
+.energy {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+}
+
+.energyValue {
+  font-family: var(--font-publica-play), sans-serif;
+  font-size: 52px;
+  line-height: 1;
+  color: #2f67c8;
+}
+
+.energyUnit {
+  color: #6b7a90;
+  font-weight: 600;
+}
+
+.statRow {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.stat {
+  font-size: 13px;
+  font-weight: 600;
+  color: #23426f;
+  background: #eef3fb;
+  border-radius: 999px;
+  padding: 4px 10px;
+}
+
+/* ---------- portions ---------- */
+.portionGrid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.portion {
+  display: flex;
+  gap: 12px;
+  align-items: flex-start;
+  border-radius: 16px;
+  padding: 12px;
+}
+
+.portion > svg {
+  flex-shrink: 0;
+  background: #fff;
+  border-radius: 50%;
+}
+
+.portionText {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+  flex: 1;
+  font-size: 14px;
+}
+
+.portionCount {
+  font-size: 22px;
+  font-weight: 700;
+  line-height: 1.2;
+}
+
+.portionHint {
+  font-size: 12px;
+  color: #6b7a90;
+}
+
+.miniTrack {
+  height: 6px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.85);
+  overflow: hidden;
+  margin-top: 6px;
+}
+
+.miniTrack > span {
+  display: block;
+  height: 100%;
+  border-radius: 999px;
+  transition: width 0.3s ease;
+}
+
+/* ---------- weekly planner ---------- */
+.planner {
+  display: grid;
+  grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr);
+  gap: 20px;
+  align-items: start;
+}
+
+.picker,
+.dayPlan {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  min-width: 0;
+}
+
+.dayPlan {
+  background: #f8fbff;
+  border-radius: 16px;
+  padding: 16px;
+}
+
+.groupTabs {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.groupTab,
+.groupTabActive {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  padding: 8px 4px;
+  border: 1px solid #e8edf4;
+  border-radius: 14px;
+  background: #fff;
+  font: inherit;
+  font-size: 12px;
+  font-weight: 600;
+  color: #23426f;
+  cursor: pointer;
+  text-align: center;
+}
+
+.groupTabActive {
+  border-width: 2px;
+  padding: 7px 3px;
+}
+
+.foodList {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.food {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  padding: 10px 40px 10px 12px;
+  border: 1px solid #e8edf4;
+  border-radius: 14px;
+  background: #fff;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  color: #10233f;
+  transition: border-color 0.15s ease, transform 0.15s ease;
+}
+
+.food:hover {
+  border-color: #2f67c8;
+}
+
+.food:active {
+  transform: scale(0.98);
+}
+
+.foodName {
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.foodPortion {
+  font-size: 12px;
+  color: #6b7a90;
+}
+
+.plus {
+  position: absolute;
+  right: 10px;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  color: #fff;
+  font-weight: 700;
+  display: grid;
+  place-items: center;
+  line-height: 1;
+}
+
+.mealGroup {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.mealType {
+  font-size: 13px;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: #6b7a90;
+}
+
+.emptyMeal {
+  font-size: 13px;
+  color: #a3afc0;
+}
+
+.tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  border-radius: 999px;
+  padding: 4px 4px 4px 10px;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.tagDot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+}
+
+.tagRemove {
+  width: 20px;
+  height: 20px;
+  border: none;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.8);
+  color: #6b7a90;
+  font-size: 15px;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.tagRemove:hover {
+  color: #b42318;
+}
+
+/* ---------- shopping list ---------- */
+.shopGrid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+}
+
+.shopGroup {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.shopList {
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 14px;
+}
+
+.shopList li {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 6px 0;
+  border-bottom: 1px dashed #e8edf4;
+}
+
+/* ---------- plate ---------- */
+.legend {
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  font-size: 14px;
+}
+
+.legend li {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.legend li > span {
+  width: 12px;
+  height: 12px;
+  border-radius: 4px;
+  flex-shrink: 0;
+}
+
+.summary {
+  font-size: 16px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+/* ---------- print ---------- */
+.printSheet {
+  display: none;
+}
+
+.printNote {
+  font-size: 11px;
+  color: #555;
+}
+
+/* Hiding the rest of the page is done by a <style> tag in MealPlan.tsx,
+   because CSS modules don't allow global selectors like "body *". */
+@media print {
+  .printSheet {
+    display: block;
+    position: absolute;
+    inset: 0;
+    padding: 24px;
+    color: #000;
+    font-size: 12px;
+  }
+
+  .printSheet h1 {
+    font-size: 20px;
+    margin-bottom: 6px;
+  }
+
+  .printSheet h2 {
+    font-size: 15px;
+    margin: 14px 0 4px;
+  }
+
+  .printSheet table {
+    width: 100%;
+    border-collapse: collapse;
+    margin-top: 10px;
+  }
+
+  .printSheet th,
+  .printSheet td {
+    border: 1px solid #999;
+    padding: 6px;
+    text-align: left;
+    vertical-align: top;
+  }
+}
+
+/* ---------- small screens ---------- */
+@media (max-width: 900px) {
+  .layout,
+  .planner {
+    grid-template-columns: 1fr;
+  }
+
+  .groupTabs {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 560px) {
+  .inputGrid,
+  .foodList,
+  .shopGrid,
+  .portionGrid {
+    grid-template-columns: 1fr;
+  }
+
+  .energyValue {
+    font-size: 42px;
+  }
+}
