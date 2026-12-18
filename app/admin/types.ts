@@ -111,6 +111,24 @@ export type ReportsSummary = {
   }>;
 };
 
+// Row of GET /api/Nutrition/admin/weekly (SP_WEEKLY_NUTRITION_REPORT)
+export type WeeklyNutritionRow = {
+  userId: number;
+  customerName: string;
+  goal: string;
+  weekStart: string;
+  weekEnd: string;
+  daysLogged: number;
+  daysOnTarget: number;
+  adherencePct: number;
+  avgCalories: number;
+  avgCarbs: number;
+  avgSugar: number;
+  alertCount: number;
+  recommendation: string;
+  generatedAt: string | null;
+};
+
 export type CalculatorField = {
   name: string;
   label: string;

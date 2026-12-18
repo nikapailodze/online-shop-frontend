@@ -16,6 +16,7 @@ const NavItems = ({ isOpen, onClose }: NavItemsProps) => {
     blogs: language === "en" ? "Blogs" : "ბლოგები",
     calculators: language === "en" ? "Calculators" : "კალკულატორები",
     consultation: language === "en" ? "Consultation" : "კონსულტაცია",
+    nutrition: language === "en" ? "Nutrition Diary" : "კვების დღიური",
     profile: language === "en" ? "Profile" : "პროფილი",
     about: language === "en" ? "About ENDOPAIL" : "ENDOPAIL-ის შესახებ",
   };
@@ -41,6 +42,9 @@ const NavItems = ({ isOpen, onClose }: NavItemsProps) => {
         </li>
         <li onClick={onNavItemClick} className={styles.listItem}>
           <Link href="/consultation" className={styles.listItem}>{labels.consultation}</Link>
+        </li>
+        <li onClick={onNavItemClick} className={styles.listItem}>
+          <Link href="/nutrition" className={styles.listItem}>{labels.nutrition}</Link>
         </li>
         <li onClick={onNavItemClick} className={styles.listItem}>
           <Link href="/profile" className={styles.listItem}>{labels.profile}</Link>

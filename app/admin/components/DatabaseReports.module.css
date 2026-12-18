@@ -276,6 +276,19 @@
   border-radius: 6px;
 }
 
+.dateInput {
+  border: 1px solid #d8e0ec;
+  border-radius: 10px;
+  padding: 7px 10px;
+  font: inherit;
+}
+
+.advice {
+  min-width: 280px;
+  font-size: 13px;
+  line-height: 1.45;
+}
+
 @media (max-width: 900px) {
   .stats {
     grid-template-columns: repeat(2, minmax(0, 1fr));

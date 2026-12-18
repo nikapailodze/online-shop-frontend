@@ -1,81 +1,77 @@
 "use client";
 
 import styles from "./CalculatorSection.module.scss";
-import { FaBone } from "react-icons/fa6";
-import { PiBoneFill } from "react-icons/pi";
-
 import CardComponent from "./CardComponent/CardComponent";
 import { useRouter } from "next/navigation";
-const calculators = [
-  {
-    id: 1,
-    name: "Diabetes Risk Score",
-    description: "Assess patient risk for developing diabetes",
-    icon: PiBoneFill ,
-    color: "text-[var(--color-primary)]",
+import { useLanguage } from "@/app/Context/LanguageContext";
+import {
+  a1cAvgGluMeta,
+  diabetesRiskMeta,
+  driUsdaMeta,
+  fractureWithBmdMeta,
+  homaIrMeta,
+  metAtpIIIMeta,
+} from "@/app/calculators/meta";
+
+const featured = [diabetesRiskMeta, homaIrMeta, a1cAvgGluMeta, metAtpIIIMeta, fractureWithBmdMeta, driUsdaMeta];
+
+const kaBySlug: Record<string, { title: string; short: string }> = {
+  "diabetes-risk": {
+    title: "დიაბეტის რისკის კალკულატორი",
+    short: "შეაფასეთ დიაბეტის რისკი სკრინინგული ინსტრუმენტის დახმარებით.",
   },
-  {
-    id: 2,
-    name: "BMI & Obesity Risk",
-    description: "Calculate body mass index and obesity classification",
-    icon: FaBone,
-    color: "text-[var(--color-primary)]",
+  "homa-ir": {
+    title: "HOMA ფორმულა: ინსულინრეზისტენტობის შეფასება",
+    short: "ინსულინრეზისტენტობის შეფასება უზმოზე ინსულინითა და გლუკოზით.",
   },
-  {
-    id: 3,
-    name: "Thyroid Function Index",
-    description: "Evaluate thyroid hormone levels and function",
-    icon: FaBone,
-    color: "text-[var(--color-primary)]",
+  "a1c-to-average-glucose": {
+    title: "გლიკემიური შეფასება: A1C-დან საშუალო გლუკოზამდე",
+    short: "A1C-სა და საშუალო გლუკოზას შორის კონვერსია (mg/dL / mmol/L).",
   },
-  {
-    id: 4,
-    name: "Diabetes Risk Score",
-    description: "Assess patient risk for developing diabetes",
-    icon: PiBoneFill,
-    color: "text-[var(--color-primary)]",
+  "metabolic-syndrome-atp-iii": {
+    title: "მეტაბოლური სინდრომის კრიტერიუმები (ATP III)",
+    short: "ATP III კრიტერიუმებით მეტაბოლური სინდრომის შეფასება.",
   },
-  {
-    id: 5,
-    name: "BMI & Obesity Risk",
-    description: "Calculate body mass index and obesity classification",
-    icon: FaBone,
-    color: "text-[var(--color-primary)]",
+  "fracture-index-with-bmd": {
+    title: "მოტეხილობის ინდექსი BMD-ით",
+    short: "5-წლიანი მოტეხილობის რისკის შეფასება კლინიკური ფაქტორებით და BMD T-score-ით.",
   },
-  {
-    id: 6,
-    name: "Thyroid Function Index",
-    description: "Evaluate thyroid hormone levels and function",
-    icon: FaBone,
-    color: "text-[var(--color-primary)]",
+  "dri-usda": {
+    title: "USDA DRI კალკულატორი (მოზრდილები)",
+    short: "დღიური ენერგიის, AMDR მაკრო დიაპაზონებისა და წყლის მიზნის შეფასება DRI ფორმულებით.",
   },
-];
+};
 
 const CalculatorSection = () => {
   const router = useRouter();
+  const { language } = useLanguage();
+  const isKa = language === "ka";
+
   return (
     <div className={styles.calculatorSectionWrapper}>
       <div className={styles.buttonRow}>
-        <h3 className={styles.sectionHeading}>Endocrinology Calculators</h3>
-        <button
-          className={styles.exploreAllLink}
-          onClick={() => router.push("/calculators")}
-        >
-          Explore all calculators
+        <h3 className={styles.sectionHeading}>
+          {isKa ? "ენდოკრინოლოგიური კალკულატორები" : "Endocrinology Calculators"}
+        </h3>
+        <button className={styles.exploreAllLink} onClick={() => router.push("/calculators")}>
+          {isKa ? "ყველა კალკულატორი" : "Explore all calculators"}
         </button>
       </div>
 
       <div className={styles.cardsContainer}>
-        {calculators.map((calculator) => (
-          <CardComponent
-            key={calculator.id}
-            icon={calculator.icon}
-            title={calculator.name}
-            subTitle={calculator.description}
-          />
-        ))}
+        {featured.map((calculator) => {
+          const ka = isKa ? kaBySlug[calculator.slug] : undefined;
+          return (
+            <CardComponent
+              key={calculator.slug}
+              slug={calculator.slug}
+              icon={calculator.icon}
+              title={ka?.title ?? calculator.title}
+              subTitle={ka?.short ?? calculator.short}
+            />
+          );
+        })}
       </div>
-
     </div>
   );
 };

@@ -9,14 +9,15 @@
  *   - Restock button      <- SP_RESTOCK_LOW_STOCK (FOR UPDATE cursor)
  *   - Price history       <- TRG_PRODUCTS_PRICE_HISTORY
  *   - Audit log           <- TRG_AUDIT_PRODUCTS / TRG_AUDIT_ORDERS
+ *   - Nutrition (weekly)  <- SP_WEEKLY_NUTRITION_REPORT (nested parameterized cursors)
  */
 import { useCallback, useEffect, useState } from "react";
 import styles from "./DatabaseReports.module.css";
 import { toApiUrl } from "../../lib/api";
 import { authHeaders } from "../helpers";
-import type { ReportsSummary } from "../types";
+import type { ReportsSummary, WeeklyNutritionRow } from "../types";
 
-type Tab = "sales" | "loyalty" | "inventory" | "prices" | "audit";
+type Tab = "sales" | "loyalty" | "inventory" | "prices" | "audit" | "nutrition";
 
 const TABS: Array<{ id: Tab; label: string }> = [
   { id: "sales", label: "Sales report" },
@@ -24,6 +25,7 @@ const TABS: Array<{ id: Tab; label: string }> = [
   { id: "inventory", label: "Inventory & alerts" },
   { id: "prices", label: "Price history" },
   { id: "audit", label: "Audit log" },
+  { id: "nutrition", label: "Nutrition (weekly)" },
 ];
 
 const money = (value: number) => `${value.toFixed(2)} GEL`;
@@ -44,6 +46,10 @@ export default function DatabaseReportsCard() {
   const [busy, setBusy] = useState<"load" | "refresh" | "restock" | null>("load");
   const [error, setError] = useState<string | null>(null);
   const [restockQty, setRestockQty] = useState("25");
+  const [weekly, setWeekly] = useState<WeeklyNutritionRow[] | null>(null);
+  const [weekEnd, setWeekEnd] = useState(() => new Date().toISOString().slice(0, 10));
+  const [weeklyBusy, setWeeklyBusy] = useState(false);
+  const [weeklyError, setWeeklyError] = useState<string | null>(null);
 
   // Load the current report data
   const load = useCallback(async () => {
@@ -113,6 +119,46 @@ export default function DatabaseReportsCard() {
       setBusy(null);
     }
   };
+
+  // Weekly nutrition report: read the last snapshot, or run the procedure
+  const loadWeekly = useCallback(async (run: boolean) => {
+    setWeeklyBusy(true);
+    setWeeklyError(null);
+    try {
+      const response = await fetch(
+        toApiUrl(run ? "/api/Nutrition/admin/weekly/refresh" : "/api/Nutrition/admin/weekly"),
+        run
+          ? {
+              method: "POST",
+              headers: { "Content-Type": "application/json", ...authHeaders() },
+              body: JSON.stringify({ endDate: weekEnd }),
+            }
+          : { headers: authHeaders() },
+      );
+      if (!response.ok) {
+        throw new Error(await readError(response, "Unable to load the nutrition report."));
+      }
+      const body = await response.json();
+      if (run) {
+        setWeekly(body.report ?? []);
+        setOutput(body.output ?? []);
+      } else {
+        setWeekly(Array.isArray(body) ? body : []);
+      }
+    } catch (weeklyLoadError) {
+      setWeeklyError(
+        weeklyLoadError instanceof Error ? weeklyLoadError.message : "Unable to load the nutrition report.",
+      );
+    } finally {
+      setWeeklyBusy(false);
+    }
+  }, [weekEnd]);
+
+  useEffect(() => {
+    if (tab === "nutrition" && weekly === null && !weeklyBusy && !weeklyError) {
+      loadWeekly(false);
+    }
+  }, [tab, weekly, weeklyBusy, weeklyError, loadWeekly]);
 
   const isOracle = summary?.engine.name === "Oracle";
   const openAlerts = summary?.stockAlerts.filter((a) => a.alertStatus === "Open").length ?? 0;
@@ -404,6 +450,74 @@ export default function DatabaseReportsCard() {
                     </tbody>
                   </table>
                 )}
+              </>
+            ) : null}
+
+            {tab === "nutrition" ? (
+              <>
+                <p className={styles.source}>
+                  Source: SP_WEEKLY_NUTRITION_REPORT (nested cursors with parameters) ·
+                  meal totals from TRG_MEALLOGS_DAILY
+                </p>
+                <div className={styles.actions}>
+                  <label className={styles.restock}>
+                    Week ending
+                    <input
+                      className={styles.dateInput}
+                      type="date"
+                      value={weekEnd}
+                      onChange={(event) => setWeekEnd(event.target.value)}
+                    />
+                  </label>
+                  <button
+                    type="button"
+                    className={styles.secondary}
+                    onClick={() => loadWeekly(true)}
+                    disabled={weeklyBusy || !isOracle}
+                  >
+                    {weeklyBusy ? "Running..." : "Run weekly report"}
+                  </button>
+                </div>
+                {weeklyError ? <p className={styles.error}>{weeklyError}</p> : null}
+                {weekly && weekly.length === 0 ? (
+                  <p className={styles.empty}>No report yet. Run it for a week.</p>
+                ) : null}
+                {weekly && weekly.length > 0 ? (
+                  <table className={styles.table}>
+                    <thead>
+                      <tr>
+                        <th>Patient</th>
+                        <th>Goal</th>
+                        <th>Days on target</th>
+                        <th>Adherence</th>
+                        <th>Avg kcal</th>
+                        <th>Avg carbs</th>
+                        <th>Alerts</th>
+                        <th>Recommendation</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {weekly.map((row) => (
+                        <tr key={row.userId}>
+                          <td>{row.customerName}</td>
+                          <td>{row.goal}</td>
+                          <td>
+                            {row.daysOnTarget} / {row.daysLogged}
+                          </td>
+                          <td>
+                            <span className={row.adherencePct >= 70 ? styles.pillOk : styles.pillWarn}>
+                              {row.adherencePct}%
+                            </span>
+                          </td>
+                          <td>{Math.round(row.avgCalories)}</td>
+                          <td>{Math.round(row.avgCarbs)} g</td>
+                          <td>{row.alertCount}</td>
+                          <td className={styles.advice}>{row.recommendation}</td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                ) : null}
               </>
             ) : null}
 
