@@ -49,10 +49,15 @@ export default function BlogsPage() {
     () => ["All", ...new Set(articles.map((article) => article.category))],
     [articles]
   );
-  const tags = useMemo(
-    () => [...new Set(articles.flatMap((article) => article.tags))],
-    [articles]
-  );
+  const [showAllTags, setShowAllTags] = useState(false);
+  const tags = useMemo(() => {
+    const counts = new Map<string, number>();
+    for (const tag of articles.flatMap((article) => article.tags)) {
+      counts.set(tag, (counts.get(tag) ?? 0) + 1);
+    }
+    return [...counts.entries()].sort((a, b) => b[1] - a[1]).map(([tag]) => tag);
+  }, [articles]);
+  const visibleTags = showAllTags ? tags : tags.slice(0, 14);
 
   const featuredArticle = useMemo(() => {
     return (
@@ -165,7 +170,7 @@ export default function BlogsPage() {
           </div>
         </div>
         <div className={styles.tags}>
-          {tags.map((tag) => (
+          {visibleTags.map((tag) => (
             <button
               key={tag}
               type="button"
@@ -175,6 +180,11 @@ export default function BlogsPage() {
               #{tag}
             </button>
           ))}
+          {tags.length > 14 && (
+            <button type="button" className={styles.tag} onClick={() => setShowAllTags((value) => !value)}>
+              {showAllTags ? "Fewer tags" : `+${tags.length - 14} more`}
+            </button>
+          )}
         </div>
       </section>
 

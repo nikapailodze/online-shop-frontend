@@ -1,11 +1,34 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useState } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { useParams } from "next/navigation";
 import { fetchBlogById, type ApiBlog } from "@/app/lib/blogApi";
 import PageLoader from "@/app/Components/PageLoader/PageLoader";
 import styles from "./page.module.scss";
+
+const INLINE = /\[([^\]]+)\]\((https?:\/\/[^\s)]+)\)|\*\*([^*]+)\*\*/g;
+
+const renderInline = (text: string) => {
+  const parts: ReactNode[] = [];
+  let last = 0;
+  for (const match of text.matchAll(INLINE)) {
+    const start = match.index ?? 0;
+    if (start > last) parts.push(text.slice(last, start));
+    if (match[1]) {
+      parts.push(
+        <a key={start} href={match[2]} target="_blank" rel="noopener noreferrer" className={styles.link}>
+          {match[1]}
+        </a>
+      );
+    } else {
+      parts.push(<strong key={start}>{match[3]}</strong>);
+    }
+    last = start + match[0].length;
+  }
+  if (last < text.length) parts.push(text.slice(last));
+  return parts;
+};
 
 const renderContent = (content?: string) => {
   if (!content) return null;
@@ -28,7 +51,7 @@ const renderContent = (content?: string) => {
     if (line.startsWith("- ")) {
       return (
         <li key={index} className={styles.paragraph}>
-          {line.replace("- ", "")}
+          {renderInline(line.replace("- ", ""))}
         </li>
       );
     }
@@ -37,7 +60,7 @@ const renderContent = (content?: string) => {
     }
     return (
       <p key={index} className={styles.paragraph}>
-        {line}
+        {renderInline(line)}
       </p>
     );
   });

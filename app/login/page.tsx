@@ -54,7 +54,8 @@ export default function Home() {
 
       setStatusMessage("Signed in successfully. Redirecting...");
       setStatusType("success");
-      router.push("/shop");
+      const next = new URLSearchParams(window.location.search).get("next");
+      router.push(next && next.startsWith("/") && !next.startsWith("//") ? next : "/shop");
     } catch (error) {
       const message =
         error instanceof Error ? error.message : "Unable to sign in.";

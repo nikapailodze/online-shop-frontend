@@ -1253,6 +1253,10 @@
 }
 
 /* ---------- smaller screens ---------- */
+.menuJump {
+  display: none;
+}
+
 @media (max-width: 1000px) {
   .portionGrid {
     grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -1332,7 +1336,59 @@
   }
 
   .foodGrid {
-    grid-template-columns: repeat(auto-fill, minmax(100px, 1fr));
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 8px;
+  }
+
+  .food {
+    padding: 10px 4px 8px;
+    border-radius: 14px;
+  }
+
+  .foodName {
+    font-size: 12.5px;
+    overflow-wrap: anywhere;
+  }
+
+  .foodPortion {
+    font-size: 10.5px;
+  }
+
+  .foodBadge {
+    top: 5px;
+    right: 5px;
+    font-size: 10px;
+  }
+
+  .menuJump {
+    position: sticky;
+    bottom: 14px;
+    z-index: 5;
+    align-self: center;
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    margin: 4px auto 0;
+    padding: 11px 18px;
+    border: none;
+    border-radius: 999px;
+    background: var(--mp-primary);
+    color: #fff;
+    font: inherit;
+    font-size: 14px;
+    font-weight: 600;
+    box-shadow: 0 10px 24px rgba(107, 160, 237, 0.4);
+    cursor: pointer;
+  }
+
+  .menuJump span {
+    min-width: 22px;
+    padding: 1px 7px;
+    border-radius: 999px;
+    background: #fff;
+    color: var(--mp-primary);
+    font-size: 12px;
+    text-align: center;
   }
 
   .energyValue {

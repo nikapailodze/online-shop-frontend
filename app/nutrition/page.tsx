@@ -478,11 +478,11 @@ export default function NutritionPage() {
                     <h3 className={styles.mealType}>{type}</h3>
                     {meals.map((meal) => (
                       <div key={meal.id} className={styles.mealRow}>
-                        <div>
+                        <div className={styles.mealInfo}>
                           <strong>{meal.foodName}</strong>
                           <span className={styles.muted}>
                             {" "}
-                            × {meal.servings} ({meal.servingSize})
+                            × {meal.servings} · {meal.servingSize}
                           </span>
                           <div className={styles.muted}>
                             {Math.round(meal.calories)} kcal · {meal.carbs} g carbs · {meal.protein} g protein ·{" "}

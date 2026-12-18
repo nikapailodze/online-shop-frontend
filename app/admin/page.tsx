@@ -604,9 +604,14 @@ export default function AdminPage() {
           <p className={styles.eyebrow}>Admin</p>
           <h1 className={styles.title}>Dashboard</h1>
         </div>
-        <Link className={styles.link} href="/blogs">
-          View blogs
-        </Link>
+        <div className={styles.headerLinks}>
+          <Link className={styles.link} href="/admin/appointments">
+            Appointments
+          </Link>
+          <Link className={styles.link} href="/blogs">
+            View blogs
+          </Link>
+        </div>
       </div>
 
       {error ? <p className={styles.error}>{error}</p> : null}

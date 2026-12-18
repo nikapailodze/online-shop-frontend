@@ -8,7 +8,11 @@ export type Consultation = {
   reason: string;
   date: string;
   time: string;
+  topic?: string;
+  visitType?: "clinic" | "video";
+  status?: "pending" | "confirmed" | "completed" | "cancelled";
   createdAtUtc: string;
+  updatedAtUtc?: string;
 };
 
 export type OrderItem = {

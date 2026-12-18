@@ -1,478 +1,763 @@
 "use client";
 
-import { useEffect, useMemo, useState, type ChangeEvent, type FormEvent } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
+import Image from "next/image";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
+import {
+  FiArrowLeft,
+  FiArrowRight,
+  FiCalendar,
+  FiCheck,
+  FiChevronLeft,
+  FiChevronRight,
+  FiClock,
+  FiDownload,
+  FiEdit2,
+  FiMapPin,
+  FiVideo,
+} from "react-icons/fi";
 import styles from "./page.module.css";
 import { API_BASE_URL } from "../lib/api";
-import { getStoredToken, getStoredUser, getUserFromToken } from "../lib/auth";
-import Image from "next/image";
-import { FiUser, FiMail, FiPhone, FiCreditCard, FiCalendar, FiSend } from "react-icons/fi";
+import { getStoredToken, getStoredUser, getUserFromToken, handleExpiredLogin } from "../lib/auth";
+import { useLanguage } from "../Context/LanguageContext";
+import TopicIcon from "./TopicIcon";
+import MyAppointments from "./MyAppointments";
+import {
+  COMMON_PREP,
+  MONTHS,
+  REASON_CHIPS,
+  TOPICS,
+  VISIT_PREP,
+  WEEKDAYS,
+  appointmentRef,
+  downloadIcs,
+  formatLongDate,
+  monthGrid,
+  monthKey,
+  toIsoDate,
+  topicById,
+  type CalendarDay,
+  type Slot,
+  type TopicId,
+  type VisitType,
+} from "./booking";
 
-const timeSlots = [
-  "09:00",
-  "10:00",
-  "11:00",
-  "12:00",
-  "14:00",
-  "15:00",
-  "16:00",
-  "17:00",
-];
+const DRAFT_KEY = "consultationDraft";
+const WINDOW_DAYS = 60;
 
-const getTodayIso = () => {
-  const now = new Date();
-  const offset = now.getTimezoneOffset();
-  const local = new Date(now.getTime() - offset * 60 * 1000);
-  return local.toISOString().split("T")[0];
+type Details = {
+  name: string;
+  surname: string;
+  email: string;
+  phone: string;
+  idNumber: string;
+  reason: string;
+};
+
+type Booked = {
+  id: number | null;
+  date: string;
+  time: string;
+  topic: TopicId;
+  visitType: VisitType;
+};
+
+const emptyDetails: Details = { name: "", surname: "", email: "", phone: "", idNumber: "", reason: "" };
+
+const readMessage = (body: unknown, fallback: string) => {
+  const message = (body as { message?: unknown })?.message;
+  if (typeof message === "string") return message;
+  if (Array.isArray(message)) return message.join(" ");
+  return fallback;
 };
 
 export default function ConsultationPage() {
   const router = useRouter();
-  const [status, setStatus] = useState<"idle" | "loading" | "success" | "error">("idle");
-  const [statusMessage, setStatusMessage] = useState<string>("");
-  const [step, setStep] = useState<1 | 2 | 3>(1);
-  const [formData, setFormData] = useState({
-    name: "",
-    surname: "",
-    email: "",
-    phone: "",
-    idNumber: "",
-    reason: "",
-    date: "",
-    time: "",
-  });
+  const { language } = useLanguage();
+  const lang = language === "ka" ? "ka" : "en";
+  const L = (en: string, ka: string) => (lang === "ka" ? ka : en);
 
-  const minDate = useMemo(() => getTodayIso(), []);
+  const [step, setStep] = useState(0);
+  const [topic, setTopic] = useState<TopicId | "">("");
+  const [visitType, setVisitType] = useState<VisitType>("clinic");
+  const [date, setDate] = useState("");
+  const [time, setTime] = useState("");
+  const [details, setDetails] = useState<Details>(emptyDetails);
+  const [loggedIn, setLoggedIn] = useState(false);
+
+  const today = useMemo(() => new Date(), []);
+  const todayIso = toIsoDate(today);
+  const lastIso = toIsoDate(new Date(today.getFullYear(), today.getMonth(), today.getDate() + WINDOW_DAYS));
+  const [viewMonth, setViewMonth] = useState(() => new Date(today.getFullYear(), today.getMonth(), 1));
+  const [calendar, setCalendar] = useState<Record<string, CalendarDay>>({});
+  const [slots, setSlots] = useState<Slot[] | null>(null);
+  const [slotsLoading, setSlotsLoading] = useState(false);
+
+  const [submitting, setSubmitting] = useState(false);
+  const [error, setError] = useState("");
+  const [booked, setBooked] = useState<Booked | null>(null);
+  const [refreshKey, setRefreshKey] = useState(0);
 
   useEffect(() => {
-    const stored = getStoredUser() ?? getUserFromToken();
-    if (!stored) {
-      router.push("/login");
-      return;
-    }
-    setFormData((prev) => ({
-      ...prev,
-      name: stored.Name ?? prev.name,
-      surname: stored.Surname ?? prev.surname,
-      email: stored.Email ?? prev.email,
-    }));
-  }, [router]);
+    const user = getStoredUser() ?? getUserFromToken();
+    setLoggedIn(Boolean(user && getStoredToken()));
 
-  const handleChange = (event: ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => {
-    const { name, value } = event.target;
-    setFormData((prev) => ({
-      ...prev,
-      [name]: value,
-    }));
-  };
-
-  const handleTimeSelect = (slot: string) => {
-    setFormData((prev) => ({
-      ...prev,
-      time: slot,
-    }));
-  };
-
-  const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
-    event.preventDefault();
-    setStatus("idle");
-    setStatusMessage("");
-
-    if (!formData.time) {
-      setStatus("error");
-      setStatusMessage("Please select a time slot.");
-      return;
+    let draft: Partial<{ topic: TopicId; visitType: VisitType; date: string; time: string; details: Details }> | null = null;
+    try {
+      const raw = sessionStorage.getItem(DRAFT_KEY);
+      if (raw) {
+        draft = JSON.parse(raw);
+        sessionStorage.removeItem(DRAFT_KEY);
+      }
+    } catch {
+      draft = null;
     }
 
+    setDetails({
+      ...emptyDetails,
+      ...(draft?.details ?? {}),
+      name: draft?.details?.name || user?.Name || "",
+      surname: draft?.details?.surname || user?.Surname || "",
+      email: draft?.details?.email || user?.Email || "",
+    });
+
+    if (draft?.topic) {
+      setTopic(draft.topic);
+      setVisitType(draft.visitType ?? "clinic");
+      if (draft.date) {
+        setDate(draft.date);
+        const [y, m] = draft.date.split("-").map(Number);
+        setViewMonth(new Date(y, m - 1, 1));
+      }
+      if (draft.time) setTime(draft.time);
+      setStep(draft.time ? 3 : 1);
+    }
+  }, []);
+
+  const loadMonth = useCallback(async (month: Date) => {
+    try {
+      const response = await fetch(`${API_BASE_URL}/api/Consultations/calendar?month=${monthKey(month)}`);
+      if (!response.ok) return;
+      const body = (await response.json()) as { days?: CalendarDay[] };
+      setCalendar((prev) => {
+        const next = { ...prev };
+        for (const day of body.days ?? []) next[day.date] = day;
+        return next;
+      });
+    } catch {
+      return;
+    }
+  }, []);
+
+  useEffect(() => {
+    loadMonth(viewMonth);
+  }, [viewMonth, loadMonth, refreshKey]);
+
+  useEffect(() => {
+    if (!date) {
+      setSlots(null);
+      return;
+    }
+    let active = true;
+    setSlotsLoading(true);
+    fetch(`${API_BASE_URL}/api/Consultations/slots?date=${date}`)
+      .then((response) => (response.ok ? response.json() : Promise.reject()))
+      .then((body: { slots?: Slot[] }) => {
+        if (!active) return;
+        const list = body.slots ?? [];
+        setSlots(list);
+        setTime((current) => (list.some((slot) => slot.time === current && slot.available) ? current : ""));
+      })
+      .catch(() => active && setSlots([]))
+      .finally(() => active && setSlotsLoading(false));
+    return () => {
+      active = false;
+    };
+  }, [date, refreshKey]);
+
+  const selectedTopic = topic ? topicById(topic) : null;
+  const firstMonth = new Date(today.getFullYear(), today.getMonth(), 1);
+  const lastDate = new Date(today.getFullYear(), today.getMonth(), today.getDate() + WINDOW_DAYS);
+  const lastMonth = new Date(lastDate.getFullYear(), lastDate.getMonth(), 1);
+  const cells = useMemo(() => monthGrid(viewMonth), [viewMonth]);
+
+  const morning = (slots ?? []).filter((slot) => slot.time < "12:00");
+  const afternoon = (slots ?? []).filter((slot) => slot.time >= "12:00");
+
+  const detailsValid =
+    details.name.trim() &&
+    details.surname.trim() &&
+    /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(details.email.trim()) &&
+    details.phone.replace(/\D/g, "").length >= 6 &&
+    details.reason.trim().length >= 5;
+
+  const canContinue = [Boolean(topic), Boolean(date && time), Boolean(detailsValid), true][step];
+
+  const steps = [
+    L("Topic", "თემა"),
+    L("Date & time", "დრო"),
+    L("Your details", "მონაცემები"),
+    L("Confirm", "დადასტურება"),
+  ];
+
+  const updateDetail = (field: keyof Details, value: string) =>
+    setDetails((prev) => ({ ...prev, [field]: value }));
+
+  const addReasonChip = (chip: string) =>
+    setDetails((prev) => {
+      if (prev.reason.includes(chip)) return prev;
+      const base = prev.reason.trim();
+      return { ...prev, reason: base ? `${base}. ${chip}` : chip };
+    });
+
+  const goToLogin = () => {
+    try {
+      sessionStorage.setItem(DRAFT_KEY, JSON.stringify({ topic, visitType, date, time, details }));
+    } catch {
+      return router.push("/login?next=/consultation");
+    }
+    router.push("/login?next=/consultation");
+  };
+
+  const submit = async () => {
     const token = getStoredToken();
     if (!token) {
-      setStatus("error");
-      setStatusMessage("Please sign in again to schedule your consultation.");
+      goToLogin();
       return;
     }
 
-    setStatus("loading");
-
+    setSubmitting(true);
+    setError("");
     try {
       const response = await fetch(`${API_BASE_URL}/api/Consultations`, {
         method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          Authorization: `Bearer ${token}`,
-        },
+        headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
         body: JSON.stringify({
-          name: formData.name,
-          surname: formData.surname,
-          email: formData.email,
-          phoneNumber: formData.phone,
-          idNumber: formData.idNumber || null,
-          reason: formData.reason,
-          date: formData.date,
-          time: formData.time,
+          name: details.name,
+          surname: details.surname,
+          email: details.email,
+          phoneNumber: details.phone,
+          idNumber: details.idNumber || null,
+          reason: details.reason,
+          date,
+          time,
+          topic,
+          visitType,
         }),
       });
 
-      const body = await response.json().catch(() => ({}));
-      if (!response.ok) {
-        const apiMessage =
-          typeof body?.message === "string"
-            ? body.message
-            : Array.isArray(body?.message)
-            ? body.message.join(" ")
-            : "Unable to schedule consultation.";
-        throw new Error(apiMessage);
+      if (response.status === 401) {
+        sessionStorage.setItem(DRAFT_KEY, JSON.stringify({ topic, visitType, date, time, details }));
+        handleExpiredLogin();
+        return;
       }
 
-      setStatus("success");
-      setStatusMessage("Consultation scheduled! We will email you with the details.");
-      setFormData((prev) => ({
-        ...prev,
-        phone: "",
-        idNumber: "",
-        reason: "",
-      }));
-    } catch (error) {
-      setStatus("error");
-      setStatusMessage(
-        error instanceof TypeError
-          ? "Unable to reach the consultation server. Please make sure the backend is running."
-          : error instanceof Error
-          ? error.message
-          : "Something went wrong. Please try again."
-      );
+      const body = await response.json().catch(() => ({}));
+      if (!response.ok) {
+        throw new Error(readMessage(body, L("Unable to book this time.", "ამ დროის დაჯავშნა ვერ მოხერხდა.")));
+      }
+
+      setBooked({ id: body?.id ?? null, date, time, topic: topic as TopicId, visitType });
+      setRefreshKey((key) => key + 1);
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    } catch (submitError) {
+      const message =
+        submitError instanceof TypeError
+          ? L("We couldn't reach the server. Please try again in a moment.", "სერვერთან დაკავშირება ვერ მოხერხდა. სცადეთ ცოტა ხანში.")
+          : submitError instanceof Error
+            ? submitError.message
+            : L("Something went wrong.", "დაფიქსირდა შეცდომა.");
+      setError(message);
+      if (/booked|available|დაკავებ/i.test(message)) {
+        setRefreshKey((key) => key + 1);
+      }
+    } finally {
+      setSubmitting(false);
     }
   };
 
-  const canProceedFromStep1 = Boolean(formData.date && formData.time);
-  const canProceedFromStep2 = Boolean(
-    formData.name && formData.surname && formData.email && formData.phone && formData.reason
-  );
-  const isStep1Complete = step >= 2;
-  const isStep2Complete = step >= 3;
+  const startOver = () => {
+    setBooked(null);
+    setStep(0);
+    setTopic("");
+    setDate("");
+    setTime("");
+    setDetails((prev) => ({ ...prev, reason: "", idNumber: "" }));
+  };
+
+  const visitLabel = (type: VisitType) => (type === "video" ? L("Video call", "ვიდეოზარი") : L("In clinic", "კლინიკაში"));
+
+  const prepList = (topicId: TopicId, type: VisitType) => [
+    ...topicById(topicId).prepare.map((item) => item[lang]),
+    ...COMMON_PREP.map((item) => item[lang]),
+    VISIT_PREP[type][lang],
+  ];
+
+  if (booked) {
+    const bookedTopic = topicById(booked.topic);
+    return (
+      <div className={styles.page}>
+        <section className={styles.successCard}>
+          <div className={styles.successBadge}>
+            <FiCheck />
+          </div>
+          <p className={styles.eyebrow}>{L("Request received", "მოთხოვნა მიღებულია")}</p>
+          <h1 className={styles.successTitle}>{L("You're booked in", "ვიზიტი დაჯავშნილია")}</h1>
+          <p className={styles.successLead}>
+            {L(
+              "We'll confirm your appointment by email. You can follow its status below.",
+              "ვიზიტს ელფოსტით დაგიდასტურებთ. სტატუსს ქვემოთ ნახავთ."
+            )}
+          </p>
+
+          <div className={styles.ticket}>
+            <div className={styles.ticketDate}>
+              <span>{MONTHS[lang][Number(booked.date.slice(5, 7)) - 1].slice(0, 3)}</span>
+              <strong>{Number(booked.date.slice(8, 10))}</strong>
+              <span>{booked.time}</span>
+            </div>
+            <div className={styles.ticketBody}>
+              <span className={styles.ticketRef}>{appointmentRef(booked.id)}</span>
+              <strong>{bookedTopic.title[lang]}</strong>
+              <span>{formatLongDate(booked.date, lang)}</span>
+              <span className={styles.ticketVisit}>
+                {booked.visitType === "video" ? <FiVideo /> : <FiMapPin />}
+                {visitLabel(booked.visitType)}
+              </span>
+            </div>
+          </div>
+
+          <div className={styles.prepare}>
+            <h2>{L("Before your visit", "ვიზიტამდე")}</h2>
+            <ul>
+              {prepList(booked.topic, booked.visitType).map((item) => (
+                <li key={item}>
+                  <FiCheck /> {item}
+                </li>
+              ))}
+            </ul>
+          </div>
+
+          <div className={styles.successActions}>
+            <button
+              type="button"
+              className={styles.primaryButton}
+              onClick={() =>
+                downloadIcs({
+                  id: booked.id,
+                  date: booked.date,
+                  time: booked.time,
+                  title: `Endopai: ${bookedTopic.title.en}`,
+                  description: `Endocrinology consultation (${booked.visitType === "video" ? "video call" : "in clinic"}). Ref ${appointmentRef(booked.id)}`,
+                  location: booked.visitType === "video" ? "Video call" : "Endopai clinic, Tbilisi",
+                })
+              }
+            >
+              <FiDownload /> {L("Add to calendar", "კალენდარში დამატება")}
+            </button>
+            <button type="button" className={styles.ghostButton} onClick={startOver}>
+              {L("Book another visit", "კიდევ ერთი ვიზიტი")}
+            </button>
+          </div>
+        </section>
+
+        <MyAppointments refreshKey={refreshKey} onChange={() => setRefreshKey((key) => key + 1)} />
+      </div>
+    );
+  }
 
   return (
     <div className={styles.page}>
       <div className={styles.shell}>
-        <aside className={styles.sidebar}>
-          <div className={styles.sidebarHeader} />
-          <div className={styles.profileCard}>
-            <div className={styles.avatar}>
-              <Image src="/drPicture/drPic.JPG" alt="Doctor" width={64} height={64} />
+        <aside className={styles.summary}>
+          <div className={styles.doctor}>
+            <div className={styles.doctorPhoto}>
+              <Image src="/drPicture/drPic.JPG" alt="Dr. Mariami Pailodze" width={72} height={72} />
             </div>
-            <div className={styles.profileMeta}>
-              <span>Clinical Lead</span>
-              <strong>Dr. Mariami Pailodze</strong>
+            <div>
+              <span className={styles.doctorRole}>{L("Endocrinologist", "ენდოკრინოლოგი")}</span>
+              <strong className={styles.doctorName}>{L("Dr. Mariami Pailodze", "დოქტ. მარიამი ფაილოძე")}</strong>
             </div>
           </div>
-          <div className={styles.stepTimeline}>
-            <div
-              className={`${step === 1 ? styles.stepItemActive : styles.stepItemMuted} ${
-                isStep1Complete ? styles.stepCompleted : ""
-              }`}
-            >
-              <div className={styles.stepIcon}>
+
+          <ol className={styles.summaryList}>
+            <li className={selectedTopic ? styles.summaryDone : ""}>
+              <span className={styles.summaryIcon}>
+                {selectedTopic ? <TopicIcon id={selectedTopic.id} /> : <FiEdit2 />}
+              </span>
+              <div>
+                <small>{L("Topic", "თემა")}</small>
+                <strong>{selectedTopic ? selectedTopic.title[lang] : L("Not chosen yet", "ჯერ არ არის არჩეული")}</strong>
+              </div>
+            </li>
+            <li className={topic ? styles.summaryDone : ""}>
+              <span className={styles.summaryIcon}>{visitType === "video" ? <FiVideo /> : <FiMapPin />}</span>
+              <div>
+                <small>{L("Visit", "ვიზიტი")}</small>
+                <strong>{visitLabel(visitType)}</strong>
+              </div>
+            </li>
+            <li className={date ? styles.summaryDone : ""}>
+              <span className={styles.summaryIcon}>
                 <FiCalendar />
+              </span>
+              <div>
+                <small>{L("Date", "თარიღი")}</small>
+                <strong>{date ? formatLongDate(date, lang) : L("Not chosen yet", "ჯერ არ არის არჩეული")}</strong>
               </div>
-              <div className={styles.stepContent}>
-                <strong>Choose date</strong>
-                <span>{formData.date || "Not selected"}</span>
+            </li>
+            <li className={time ? styles.summaryDone : ""}>
+              <span className={styles.summaryIcon}>
+                <FiClock />
+              </span>
+              <div>
+                <small>{L("Time", "დრო")}</small>
+                <strong>{time || L("Not chosen yet", "ჯერ არ არის არჩეული")}</strong>
               </div>
-            </div>
-            <div className={`${styles.stepLine} ${isStep1Complete ? styles.stepLineFilled : ""}`}>
-              <span className={styles.stepLineFill} />
-            </div>
-            <div
-              className={`${step === 1 ? styles.stepItemMuted : styles.stepItemActive} ${
-                isStep2Complete ? styles.stepCompleted : ""
-              }`}
-            >
-              <div className={styles.stepIcon}>
-                <FiUser />
-              </div>
-              <div className={styles.stepContent}>
-                <strong>Information</strong>
-                <span>Enter details</span>
-              </div>
-            </div>
-            <div className={`${styles.stepLine} ${isStep2Complete ? styles.stepLineFilled : ""}`}>
-              <span className={styles.stepLineFill} />
-            </div>
-            <div className={step === 3 ? styles.stepItemActive : styles.stepItemMuted}>
-              <div className={styles.stepIcon}>
-                <FiSend />
-              </div>
-              <div className={styles.stepContent}>
-                <strong>Send</strong>
-                <span>Review & submit</span>
-              </div>
-            </div>
-          </div>
+            </li>
+          </ol>
+
+          <p className={styles.summaryNote}>
+            {L(
+              "Mon–Fri 09:00–18:00 · Sat 10:00–14:00 · Tbilisi time",
+              "ორშ–პარ 09:00–18:00 · შაბ 10:00–14:00 · თბილისის დრო"
+            )}
+          </p>
         </aside>
 
         <section className={styles.content}>
-          <div className={styles.header}>
-            <span className={styles.eyebrow}>Schedule online consultation</span>
-            {step === 1 && <h1 className={styles.title}>Pick a date and time</h1>}
-            {step === 2 && <h1 className={styles.title}>Enter your details</h1>}
-            {step === 3 && <h1 className={styles.title}>Review your request</h1>}
-            <p className={styles.subtitle}>
-              Tell us what you need and our admin will confirm the appointment via email.
-            </p>
+          <div className={styles.progress} aria-label={L("Booking steps", "ჯავშნის ეტაპები")}>
+            {steps.map((label, index) => (
+              <button
+                key={label}
+                type="button"
+                className={`${styles.progressStep} ${index === step ? styles.progressActive : ""} ${
+                  index < step ? styles.progressDone : ""
+                }`}
+                onClick={() => index < step && setStep(index)}
+                disabled={index > step}
+              >
+                <span className={styles.progressDot}>{index < step ? <FiCheck /> : index + 1}</span>
+                <span className={styles.progressLabel}>{label}</span>
+              </button>
+            ))}
           </div>
 
-          <div className={styles.layout}>
-            <form className={styles.form} onSubmit={handleSubmit}>
-              {step === 1 && (
-                <>
-                  <div className={styles.fieldGroup}>
-                    <label className={styles.label} htmlFor="date">
-                  Choose a date
-                </label>
-                <div className={styles.inputRow}>
-                  <span className={styles.inputIcon}>
-                    <FiCalendar />
-                  </span>
-                  <input
-                    className={styles.input}
-                    type="date"
-                    id="date"
-                    name="date"
-                    min={minDate}
-                    value={formData.date}
-                    onChange={handleChange}
-                    required
-                  />
-                </div>
-          </div>
-
-              <div className={styles.fieldGroup}>
-                <label className={styles.label}>Available times</label>
-                <div className={styles.timeGrid}>
-                  {timeSlots.map((slot) => (
-                <button
-                  key={slot}
-                  type="button"
-                  className={`${styles.timeButton} ${
-                    formData.time === slot ? styles.timeSelected : ""
-                  }`}
-                  onClick={() => handleTimeSelect(slot)}
-                >
-                  {slot}
-                </button>
+          <div key={step} className={styles.panel}>
+            {step === 0 && (
+              <>
+                <header className={styles.panelHeader}>
+                  <p className={styles.eyebrow}>{L("Step 1 of 4", "ეტაპი 1 / 4")}</p>
+                  <h1 className={styles.title}>{L("What would you like to talk about?", "რაზე გსურთ საუბარი?")}</h1>
+                </header>
+                <div className={styles.topicGrid}>
+                  {TOPICS.map((item) => (
+                    <button
+                      key={item.id}
+                      type="button"
+                      className={`${styles.topicCard} ${topic === item.id ? styles.topicActive : ""}`}
+                      onClick={() => setTopic(item.id)}
+                      aria-pressed={topic === item.id}
+                    >
+                      <TopicIcon id={item.id} className={styles.topicIcon} />
+                      <strong>{item.title[lang]}</strong>
+                      <span>{item.hint[lang]}</span>
+                      {topic === item.id && (
+                        <span className={styles.topicCheck}>
+                          <FiCheck />
+                        </span>
+                      )}
+                    </button>
                   ))}
                 </div>
-              </div>
-                </>
-              )}
 
-              {step === 3 && (
-                <div className={styles.reviewCard}>
-                  <div className={styles.reviewItem}>
-                    <span>Date</span>
-                    <strong>{formData.date || "Not selected"}</strong>
+                <h2 className={styles.subTitle}>{L("How would you like to meet?", "როგორ გსურთ შეხვედრა?")}</h2>
+                <div className={styles.visitToggle} role="radiogroup">
+                  {(["clinic", "video"] as VisitType[]).map((type) => (
+                    <button
+                      key={type}
+                      type="button"
+                      role="radio"
+                      aria-checked={visitType === type}
+                      className={`${styles.visitOption} ${visitType === type ? styles.visitActive : ""}`}
+                      onClick={() => setVisitType(type)}
+                    >
+                      {type === "video" ? <FiVideo /> : <FiMapPin />}
+                      <div>
+                        <strong>{visitLabel(type)}</strong>
+                        <span>
+                          {type === "video"
+                            ? L("From home, link sent by email", "სახლიდან, ბმული ელფოსტით")
+                            : L("Face to face in Tbilisi", "პირისპირ, თბილისში")}
+                        </span>
+                      </div>
+                    </button>
+                  ))}
+                </div>
+              </>
+            )}
+
+            {step === 1 && (
+              <>
+                <header className={styles.panelHeader}>
+                  <p className={styles.eyebrow}>{L("Step 2 of 4", "ეტაპი 2 / 4")}</p>
+                  <h1 className={styles.title}>{L("Pick a day and time", "აირჩიეთ დღე და დრო")}</h1>
+                </header>
+
+                <div className={styles.scheduler}>
+                  <div className={styles.calendar}>
+                    <div className={styles.calendarHead}>
+                      <button
+                        type="button"
+                        className={styles.monthButton}
+                        onClick={() => setViewMonth(new Date(viewMonth.getFullYear(), viewMonth.getMonth() - 1, 1))}
+                        disabled={viewMonth <= firstMonth}
+                        aria-label={L("Previous month", "წინა თვე")}
+                      >
+                        <FiChevronLeft />
+                      </button>
+                      <strong>
+                        {MONTHS[lang][viewMonth.getMonth()]} {viewMonth.getFullYear()}
+                      </strong>
+                      <button
+                        type="button"
+                        className={styles.monthButton}
+                        onClick={() => setViewMonth(new Date(viewMonth.getFullYear(), viewMonth.getMonth() + 1, 1))}
+                        disabled={viewMonth >= lastMonth}
+                        aria-label={L("Next month", "შემდეგი თვე")}
+                      >
+                        <FiChevronRight />
+                      </button>
+                    </div>
+                    <div className={styles.weekdays}>
+                      {WEEKDAYS[lang].map((day) => (
+                        <span key={day}>{day}</span>
+                      ))}
+                    </div>
+                    <div className={styles.days}>
+                      {cells.map((cell, index) => {
+                        if (!cell) return <span key={`empty-${index}`} />;
+                        const info = calendar[cell];
+                        const inWindow = cell >= todayIso && cell <= lastIso;
+                        const closed = info ? info.total === 0 : new Date(`${cell}T12:00`).getDay() === 0;
+                        const full = Boolean(info && info.total > 0 && info.available === 0);
+                        const disabled = !inWindow || closed || full;
+                        return (
+                          <button
+                            key={cell}
+                            type="button"
+                            disabled={disabled}
+                            onClick={() => {
+                              setDate(cell);
+                              setTime("");
+                            }}
+                            className={`${styles.day} ${date === cell ? styles.daySelected : ""} ${
+                              cell === todayIso ? styles.dayToday : ""
+                            } ${inWindow && full ? styles.dayFull : ""}`}
+                            title={inWindow && full ? L("Fully booked", "სრულად დაკავებულია") : undefined}
+                          >
+                            {Number(cell.slice(8))}
+                            {inWindow && !closed && info && info.available > 0 && (
+                              <span className={styles.dayDot} style={{ opacity: Math.max(0.35, info.available / info.total) }} />
+                            )}
+                          </button>
+                        );
+                      })}
+                    </div>
+                    <div className={styles.legend}>
+                      <span>
+                        <i className={styles.legendOpen} /> {L("Free times", "თავისუფალი")}
+                      </span>
+                      <span>
+                        <i className={styles.legendFull} /> {L("Fully booked", "დაკავებული")}
+                      </span>
+                    </div>
                   </div>
-                  <div className={styles.reviewItem}>
-                    <span>Time</span>
-                    <strong>{formData.time || "Not selected"}</strong>
-                  </div>
-                  <div className={styles.reviewItem}>
-                    <span>Name</span>
-                    <strong>
-                      {formData.name || "Not provided"} {formData.surname || ""}
-                    </strong>
-                  </div>
-                  <div className={styles.reviewItem}>
-                    <span>Email</span>
-                    <strong>{formData.email || "Not provided"}</strong>
-                  </div>
-                  <div className={styles.reviewItem}>
-                    <span>Phone</span>
-                    <strong>{formData.phone || "Not provided"}</strong>
-                  </div>
-                  <div className={styles.reviewItem}>
-                    <span>ID Number</span>
-                    <strong>{formData.idNumber || "Not provided"}</strong>
-                  </div>
-                  <div className={styles.reviewItemFull}>
-                    <span>Reason</span>
-                    <p>{formData.reason || "Not provided"}</p>
+
+                  <div className={styles.times}>
+                    {!date && (
+                      <div className={styles.timesEmpty}>
+                        <FiCalendar />
+                        <p>{L("Choose a day to see free times.", "აირჩიეთ დღე თავისუფალი დროის სანახავად.")}</p>
+                      </div>
+                    )}
+                    {date && (
+                      <>
+                        <strong className={styles.timesDate}>{formatLongDate(date, lang)}</strong>
+                        {slotsLoading && <p className={styles.muted}>{L("Loading times…", "იტვირთება…")}</p>}
+                        {!slotsLoading &&
+                          [
+                            { label: L("Morning", "დილა"), list: morning },
+                            { label: L("Afternoon", "შუადღე"), list: afternoon },
+                          ]
+                            .filter((group) => group.list.length > 0)
+                            .map((group) => (
+                              <div key={group.label} className={styles.timeGroup}>
+                                <span className={styles.timeGroupLabel}>{group.label}</span>
+                                <div className={styles.timeChips}>
+                                  {group.list.map((slot) => (
+                                    <button
+                                      key={slot.time}
+                                      type="button"
+                                      disabled={!slot.available}
+                                      className={`${styles.timeChip} ${time === slot.time ? styles.timeActive : ""}`}
+                                      onClick={() => setTime(slot.time)}
+                                    >
+                                      {slot.time}
+                                    </button>
+                                  ))}
+                                </div>
+                              </div>
+                            ))}
+                        {!slotsLoading && slots && slots.every((slot) => !slot.available) && (
+                          <p className={styles.muted}>{L("No free times left on this day.", "ამ დღეს თავისუფალი დრო აღარ არის.")}</p>
+                        )}
+                      </>
+                    )}
                   </div>
                 </div>
-              )}
+              </>
+            )}
 
-              {step === 2 && (
-                <>
-                  <div className={styles.fieldRow}>
-                    <div className={styles.fieldGroup}>
-                      <label className={styles.label} htmlFor="name">
-                Name
-              </label>
-              <div className={styles.inputRow}>
-                <span className={styles.inputIcon}>
-                  <FiUser />
-                </span>
-                <input
-                  className={styles.input}
-                  type="text"
-                  id="name"
-                  name="name"
-                  value={formData.name}
-                  onChange={handleChange}
-                  required
-                />
-              </div>
-            </div>
-            <div className={styles.fieldGroup}>
-              <label className={styles.label} htmlFor="surname">
-                Surname
-              </label>
-              <div className={styles.inputRow}>
-                <span className={styles.inputIcon}>
-                  <FiUser />
-                </span>
-                <input
-                  className={styles.input}
-                  type="text"
-                  id="surname"
-                  name="surname"
-                  value={formData.surname}
-                  onChange={handleChange}
-                  required
-                />
-              </div>
-            </div>
-          </div>
+            {step === 2 && (
+              <>
+                <header className={styles.panelHeader}>
+                  <p className={styles.eyebrow}>{L("Step 3 of 4", "ეტაპი 3 / 4")}</p>
+                  <h1 className={styles.title}>{L("A little about you", "ცოტა თქვენ შესახებ")}</h1>
+                </header>
+                <div className={styles.formGrid}>
+                  <label className={styles.field}>
+                    <span>{L("First name", "სახელი")}</span>
+                    <input value={details.name} onChange={(e) => updateDetail("name", e.target.value)} autoComplete="given-name" />
+                  </label>
+                  <label className={styles.field}>
+                    <span>{L("Last name", "გვარი")}</span>
+                    <input value={details.surname} onChange={(e) => updateDetail("surname", e.target.value)} autoComplete="family-name" />
+                  </label>
+                  <label className={styles.field}>
+                    <span>{L("Email", "ელფოსტა")}</span>
+                    <input type="email" value={details.email} onChange={(e) => updateDetail("email", e.target.value)} autoComplete="email" />
+                  </label>
+                  <label className={styles.field}>
+                    <span>{L("Phone", "ტელეფონი")}</span>
+                    <input
+                      type="tel"
+                      value={details.phone}
+                      placeholder="+995 5XX XX XX XX"
+                      onChange={(e) => updateDetail("phone", e.target.value)}
+                      autoComplete="tel"
+                    />
+                  </label>
+                  <label className={`${styles.field} ${styles.fieldWide}`}>
+                    <span>
+                      {L("Personal ID number", "პირადი ნომერი")} <em>{L("optional", "არასავალდებულო")}</em>
+                    </span>
+                    <input value={details.idNumber} onChange={(e) => updateDetail("idNumber", e.target.value)} />
+                  </label>
+                  <div className={`${styles.field} ${styles.fieldWide}`}>
+                    <span>{L("What brings you in?", "რა გაწუხებთ?")}</span>
+                    <div className={styles.reasonChips}>
+                      {REASON_CHIPS.map((chip) => (
+                        <button key={chip.en} type="button" onClick={() => addReasonChip(chip[lang])}>
+                          + {chip[lang]}
+                        </button>
+                      ))}
+                    </div>
+                    <textarea
+                      rows={4}
+                      value={details.reason}
+                      maxLength={2000}
+                      placeholder={L(
+                        "Symptoms, how long you've had them, medicines you take…",
+                        "სიმპტომები, რამდენი ხანია გაწუხებთ, რა მედიკამენტებს იღებთ…"
+                      )}
+                      onChange={(e) => updateDetail("reason", e.target.value)}
+                    />
+                  </div>
+                </div>
+              </>
+            )}
 
-          <div className={styles.fieldRow}>
-            <div className={styles.fieldGroup}>
-              <label className={styles.label} htmlFor="email">
-                Email
-              </label>
-              <div className={styles.inputRow}>
-                <span className={styles.inputIcon}>
-                  <FiMail />
-                </span>
-                <input
-                  className={styles.input}
-                  type="email"
-                  id="email"
-                  name="email"
-                  value={formData.email}
-                  onChange={handleChange}
-                  required
-                />
-              </div>
-            </div>
-            <div className={styles.fieldGroup}>
-              <label className={styles.label} htmlFor="phone">
-                Phone number
-              </label>
-              <div className={styles.inputRow}>
-                <span className={styles.inputIcon}>
-                  <FiPhone />
-                </span>
-                <input
-                  className={styles.input}
-                  type="tel"
-                  id="phone"
-                  name="phone"
-                  value={formData.phone}
-                  onChange={handleChange}
-                  required
-                />
-              </div>
-            </div>
-          </div>
-
-          <div className={styles.fieldGroup}>
-            <label className={styles.label} htmlFor="idNumber">
-              ID number (optional)
-            </label>
-            <div className={styles.inputRow}>
-              <span className={styles.inputIcon}>
-                <FiCreditCard />
-              </span>
-              <input
-                className={styles.input}
-                type="text"
-                id="idNumber"
-                name="idNumber"
-                value={formData.idNumber}
-                onChange={handleChange}
-              />
-            </div>
-          </div>
-
-          <div className={styles.fieldGroup}>
-            <label className={styles.label} htmlFor="reason">
-              Consultation reason
-            </label>
-            <textarea
-              className={styles.textarea}
-              id="reason"
-              name="reason"
-              value={formData.reason}
-              onChange={handleChange}
-              rows={5}
-              required
-            />
-          </div>
-                </>
-              )}
-
-          <div
-            className={`${styles.statusSlot} ${
-              statusMessage
-                ? `${styles.status} ${status === "success" ? styles.statusSuccess : styles.statusError}`
-                : ""
-            }`}
-          >
-            {statusMessage}
-          </div>
-
-              <div className={styles.actions}>
-                {step > 1 && (
-                  <button
-                    type="button"
-                    className={styles.secondaryButton}
-                    onClick={() => setStep((prev) => (prev - 1) as 1 | 2 | 3)}
-                  >
-                    Back
-                  </button>
+            {step === 3 && selectedTopic && (
+              <>
+                <header className={styles.panelHeader}>
+                  <p className={styles.eyebrow}>{L("Step 4 of 4", "ეტაპი 4 / 4")}</p>
+                  <h1 className={styles.title}>{L("Check and confirm", "შეამოწმეთ და დაადასტურეთ")}</h1>
+                </header>
+                <div className={styles.review}>
+                  {[
+                    { label: L("Topic", "თემა"), value: selectedTopic.title[lang], go: 0 },
+                    { label: L("Visit", "ვიზიტი"), value: visitLabel(visitType), go: 0 },
+                    { label: L("When", "როდის"), value: `${formatLongDate(date, lang)}, ${time}`, go: 1 },
+                    { label: L("Name", "სახელი"), value: `${details.name} ${details.surname}`, go: 2 },
+                    { label: L("Contact", "კონტაქტი"), value: `${details.email} · ${details.phone}`, go: 2 },
+                    { label: L("Reason", "მიზეზი"), value: details.reason, go: 2 },
+                  ].map((row) => (
+                    <div key={row.label} className={styles.reviewRow}>
+                      <span>{row.label}</span>
+                      <p>{row.value}</p>
+                      <button type="button" onClick={() => setStep(row.go)}>
+                        {L("Edit", "შეცვლა")}
+                      </button>
+                    </div>
+                  ))}
+                </div>
+                {!loggedIn && (
+                  <p className={styles.loginNote}>
+                    {L(
+                      "You'll need to log in to confirm. Your choices will be kept.",
+                      "დასადასტურებლად საჭიროა ავტორიზაცია. თქვენი არჩევანი შეინახება."
+                    )}
+                  </p>
                 )}
-                {step < 3 && (
-                  <button
-                    type="button"
-                    className={styles.submit}
-                    onClick={() => {
-                      if (step === 1 && !canProceedFromStep1) {
-                        setStatus("error");
-                        setStatusMessage("Please select a date and time.");
-                        return;
-                      }
-                      if (step === 2 && !canProceedFromStep2) {
-                        setStatus("error");
-                        setStatusMessage("Please complete all required fields.");
-                        return;
-                      }
-                      setStatusMessage("");
-                      setStep((prev) => (prev + 1) as 1 | 2 | 3);
-                    }}
-                  >
-                    Next
-                  </button>
-                )}
-                {step === 3 && (
-                  <button className={styles.submit} type="submit" disabled={status === "loading"}>
-                    {status === "loading" ? "Scheduling..." : "Submit consultation"}
-                  </button>
-                )}
-              </div>
-            </form>
+              </>
+            )}
 
+            {error && <p className={styles.error}>{error}</p>}
+          </div>
+
+          <div className={styles.actions}>
+            {step > 0 ? (
+              <button type="button" className={styles.ghostButton} onClick={() => setStep(step - 1)}>
+                <FiArrowLeft /> {L("Back", "უკან")}
+              </button>
+            ) : (
+              <span />
+            )}
+            {step < 3 ? (
+              <button
+                type="button"
+                className={styles.primaryButton}
+                disabled={!canContinue}
+                onClick={() => {
+                  setError("");
+                  setStep(step + 1);
+                }}
+              >
+                {L("Continue", "გაგრძელება")} <FiArrowRight />
+              </button>
+            ) : loggedIn ? (
+              <button type="button" className={styles.primaryButton} onClick={submit} disabled={submitting}>
+                {submitting ? L("Booking…", "იჯავშნება…") : L("Confirm booking", "ჯავშნის დადასტურება")} <FiCheck />
+              </button>
+            ) : (
+              <button type="button" className={styles.primaryButton} onClick={goToLogin}>
+                {L("Log in to confirm", "შესვლა და დადასტურება")} <FiArrowRight />
+              </button>
+            )}
           </div>
         </section>
       </div>
+
+      {loggedIn ? (
+        <MyAppointments refreshKey={refreshKey} onChange={() => setRefreshKey((key) => key + 1)} />
+      ) : (
+        <p className={styles.footNote}>
+          {L("Already booked?", "უკვე დაჯავშნეთ?")}{" "}
+          <Link href="/login?next=/consultation">{L("Log in to see your appointments", "შედით ვიზიტების სანახავად")}</Link>
+        </p>
+      )}
     </div>
   );
 }
