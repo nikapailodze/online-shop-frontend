@@ -12,6 +12,7 @@ import BlogListCard from "./components/BlogListCard";
 import CalculatorEditorCard from "./components/CalculatorEditorCard";
 import CalculatorListCard from "./components/CalculatorListCard";
 import ConsultationsCard from "./components/ConsultationsCard";
+import DatabaseReportsCard from "./components/DatabaseReportsCard";
 import OrdersCard from "./components/OrdersCard";
 import ProductEditorCard from "./components/ProductEditorCard";
 import ProductListCard from "./components/ProductListCard";
@@ -613,6 +614,9 @@ export default function AdminPage() {
 
       {!loading && (
         <>
+          {/* Oracle triggers and cursor procedure results */}
+          <DatabaseReportsCard />
+
           <section className={styles.grid}>
             <ConsultationsCard consultations={consultations} />
             <OrdersCard orders={orders} />
