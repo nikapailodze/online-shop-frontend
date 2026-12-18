@@ -30,6 +30,49 @@
   font-weight: 600;
 }
 
+.headerLinks {
+  display: flex;
+  gap: 18px;
+}
+
+.consultStats {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+  margin-bottom: 14px;
+}
+
+.consultStats div {
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: var(--color-bg, #f3f3f3);
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.consultStats span {
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  opacity: 0.6;
+}
+
+.consultStats strong {
+  font-size: 22px;
+}
+
+.consultOpen {
+  display: inline-block;
+  margin-top: 14px;
+  padding: 10px 18px;
+  border-radius: 999px;
+  background: var(--color-primary, #6ba0ed);
+  color: #fff;
+  font-weight: 600;
+  text-decoration: none;
+}
+
 .grid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
